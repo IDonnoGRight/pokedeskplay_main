@@ -1,0 +1,4022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokeDeskPlay.com</title>
+  <style>
+    :root {
+      --ink: #14314d;
+      --sky-a: #78d6ff;
+      --sky-b: #ffeab7;
+      --panel: rgba(16, 31, 48, 0.86);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,0.4), transparent 28%),
+        linear-gradient(180deg, #b5efff 0%, #edffd5 68%, #d6f3ba 100%);
+      font-family: "Trebuchet MS", "Avenir Next", sans-serif;
+      color: var(--ink);
+    }
+
+    .shell {
+      width: min(100vw, 1140px);
+      padding: 18px;
+    }
+
+    .frame {
+      position: relative;
+      border-radius: 30px;
+      padding: 14px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.72), rgba(255,255,255,0.22)),
+        linear-gradient(135deg, rgba(11, 34, 58, 0.18), rgba(255, 156, 62, 0.18));
+      box-shadow:
+        0 28px 68px rgba(20, 49, 77, 0.24),
+        inset 0 1px 0 rgba(255,255,255,0.75);
+      backdrop-filter: blur(10px);
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 22px;
+      background: linear-gradient(180deg, var(--sky-a), var(--sky-b));
+    }
+
+    .hud {
+      position: absolute;
+      inset: 26px 26px auto 26px;
+      display: flex;
+      justify-content: flex-start;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .card {
+      min-width: 240px;
+      background: var(--panel);
+      color: white;
+      padding: 12px 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.18);
+    }
+
+    .title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      opacity: 0.75;
+    }
+
+    .value {
+      margin-top: 4px;
+      font-size: clamp(20px, 2.7vw, 32px);
+      line-height: 1.05;
+      font-weight: 800;
+    }
+
+    .sub {
+      margin-top: 6px;
+      font-size: 13px;
+      opacity: 0.88;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 18px;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .panel {
+      width: min(94%, 720px);
+      padding: 28px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,249,237,0.88));
+      border: 1px solid rgba(20, 49, 77, 0.08);
+      box-shadow:
+        0 22px 56px rgba(20, 49, 77, 0.24),
+        inset 0 1px 0 rgba(255,255,255,0.9);
+      text-align: center;
+      pointer-events: auto;
+    }
+
+    .panel h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 54px);
+      line-height: 0.96;
+      letter-spacing: -0.04em;
+      color: #11314c;
+    }
+
+    .panel p {
+      margin: 14px 0 0;
+      font-size: clamp(15px, 2vw, 19px);
+      line-height: 1.42;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(17, 49, 76, 0.12);
+      background: rgba(255,255,255,0.55);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .cta {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 14px 20px;
+      border-radius: 999px;
+      color: white;
+      font-size: 15px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ff8b37, #ff5c78);
+      box-shadow: 0 14px 28px rgba(255, 92, 120, 0.22);
+    }
+
+    .ui-button {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      display: inline-block;
+      padding: 12px 18px;
+      border-radius: 999px;
+      color: white;
+      font-size: 15px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ff8b37, #ff5c78);
+      box-shadow: 0 12px 24px rgba(255, 92, 120, 0.18);
+    }
+
+    .ui-button.alt {
+      background: linear-gradient(135deg, #2e69c8, #4bb7ff);
+      box-shadow: 0 12px 24px rgba(75, 183, 255, 0.18);
+    }
+
+    .ui-button.muted {
+      background: linear-gradient(135deg, #7d8ea0, #556574);
+      box-shadow: none;
+    }
+
+    .ui-button.active {
+      outline: 3px solid rgba(255, 214, 99, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .ui-button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .choice-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .choice-label {
+      width: 100%;
+      margin-top: 10px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(17, 49, 76, 0.64);
+    }
+
+    .touch-controls {
+      display: none;
+      margin-top: 14px;
+      gap: 14px;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .touch-controls.mobile-visible {
+      display: flex;
+    }
+
+    .touch-pad,
+    .touch-actions {
+      display: grid;
+      gap: 10px;
+    }
+
+    .touch-pad {
+      grid-template-columns: repeat(3, 60px);
+      grid-template-rows: repeat(2, 60px);
+      align-items: center;
+      justify-items: center;
+    }
+
+    .touch-actions {
+      grid-template-columns: repeat(3, minmax(64px, 90px));
+    }
+
+    .touch-btn {
+      appearance: none;
+      border: 0;
+      border-radius: 18px;
+      min-width: 60px;
+      min-height: 60px;
+      background: rgba(16, 31, 48, 0.88);
+      color: white;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: 0 10px 24px rgba(20, 49, 77, 0.18);
+    }
+
+    .touch-btn.wide {
+      min-width: 92px;
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      font-size: 12px;
+      text-align: center;
+      color: rgba(20, 49, 77, 0.78);
+    }
+
+    @media (max-width: 760px) {
+      .shell {
+        padding: 10px;
+      }
+
+      .hud {
+        position: static;
+        margin-top: 10px;
+        flex-direction: column;
+      }
+
+      .card {
+        min-width: 0;
+      }
+
+      .overlay {
+        inset: 12px;
+      }
+
+      .touch-controls.mobile-visible {
+        display: grid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="frame">
+      <canvas id="game" width="1100" height="720" aria-label="Pokemon trainer game"></canvas>
+      <div class="hud">
+        <div class="card">
+          <div class="title">Trainer</div>
+          <div class="value" id="trainerValue">You, Probably</div>
+          <div class="sub" id="statusText">Loading a suspicious amount of Pokemon...</div>
+        </div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="panel" id="panel">
+          <h1>PokeDeskPlay<br />.com</h1>
+          <p>
+            Wander the route, catch Pokemon across the whole region, build an
+            active battle team of 6, and defeat all 8 gyms plus the League.
+          </p>
+          <div class="pill-row">
+            <div class="pill">Move: Arrow Keys or WASD</div>
+            <div class="pill">Interact: E</div>
+            <div class="pill">Battle: 1 / 2</div>
+            <div class="pill">Catch Wild: C</div>
+            <div class="pill">Switch During Battle: X</div>
+            <div class="pill">Pokedex: P</div>
+            <div class="pill">Choose Starter And Gender</div>
+          </div>
+          <div class="cta">Use The Buttons To Begin</div>
+        </div>
+      </div>
+    </div>
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-pad">
+        <div></div>
+        <button class="touch-btn" data-hold="ArrowUp">Up</button>
+        <div></div>
+        <button class="touch-btn" data-hold="ArrowLeft">Left</button>
+        <button class="touch-btn" data-hold="ArrowDown">Down</button>
+        <button class="touch-btn" data-hold="ArrowRight">Right</button>
+      </div>
+      <div class="touch-actions">
+        <button class="touch-btn wide" data-action="interact">Go</button>
+        <button class="touch-btn wide" data-action="move1">Move 1</button>
+        <button class="touch-btn wide" data-action="move2">Move 2</button>
+        <button class="touch-btn wide" data-action="catch">Catch</button>
+        <button class="touch-btn wide" data-action="switch-menu">Switch</button>
+        <button class="touch-btn wide" data-action="dex">Dex</button>
+        <button class="touch-btn wide" data-action="leave-menu">Leave</button>
+      </div>
+    </div>
+    <div class="footer-note">
+      Open <strong>prank.html</strong> in a browser. This version can pull
+      National Dex data from PokéAPI when you are online.
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const trainerValue = document.getElementById("trainerValue");
+    const statusText = document.getElementById("statusText");
+    const overlay = document.getElementById("overlay");
+    const panel = document.getElementById("panel");
+    const touchControls = document.getElementById("touchControls");
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const keys = new Set();
+    let lastTime = 0;
+
+    const PARTY_LIMIT = 6;
+    const WORLD_CENTER_X = W * 0.5;
+    const WORLD_CENTER_Y = H * 0.63;
+    const NATIONAL_DEX_LIMIT = 2000;
+    const WORLD_SCALE = 18;
+
+    const typeColors = {
+      normal: "#b9b3a8",
+      fire: "#ff9359",
+      water: "#72c8ff",
+      electric: "#ffd84e",
+      grass: "#7fd868",
+      ice: "#b8f0ff",
+      fighting: "#d97755",
+      poison: "#b57de0",
+      ground: "#d6bb6b",
+      flying: "#86b8ff",
+      psychic: "#ff8db1",
+      bug: "#a6cf49",
+      rock: "#c6aa65",
+      ghost: "#7d78d2",
+      dragon: "#7487ff",
+      dark: "#766457",
+      steel: "#a7b4c2",
+      fairy: "#ffb6e8"
+    };
+
+    const moveLibrary = {
+      normal: [
+        { name: "Tackle", power: 12, type: "normal" },
+        { name: "Body Slam", power: 14, type: "normal", paralyzeChance: 0.2 }
+      ],
+      fire: [
+        { name: "Ember", power: 14, type: "fire" },
+        { name: "Flame Charge", power: 16, type: "fire" }
+      ],
+      water: [
+        { name: "Water Gun", power: 14, type: "water" },
+        { name: "Bubble Beam", power: 16, type: "water" }
+      ],
+      electric: [
+        { name: "Thunder Shock", power: 14, type: "electric", paralyzeChance: 0.3 },
+        { name: "Spark", power: 16, type: "electric", paralyzeChance: 0.35 }
+      ],
+      grass: [
+        { name: "Vine Whip", power: 14, type: "grass" },
+        { name: "Stun Spore", power: 10, type: "grass", paralyzeChance: 0.25 }
+      ],
+      ice: [
+        { name: "Powder Snow", power: 14, type: "ice" },
+        { name: "Ice Shard", power: 16, type: "ice" }
+      ],
+      fighting: [
+        { name: "Karate Chop", power: 15, type: "fighting" },
+        { name: "Brick Break", power: 17, type: "fighting" }
+      ],
+      poison: [
+        { name: "Poison Sting", power: 13, type: "poison" },
+        { name: "Sludge", power: 16, type: "poison" }
+      ],
+      ground: [
+        { name: "Mud-Slap", power: 13, type: "ground" },
+        { name: "Dig", power: 17, type: "ground" }
+      ],
+      flying: [
+        { name: "Gust", power: 14, type: "flying" },
+        { name: "Wing Attack", power: 16, type: "flying" }
+      ],
+      psychic: [
+        { name: "Confusion", power: 14, type: "psychic" },
+        { name: "Psybeam", power: 16, type: "psychic" }
+      ],
+      bug: [
+        { name: "Bug Bite", power: 14, type: "bug" },
+        { name: "X-Scissor", power: 16, type: "bug" }
+      ],
+      rock: [
+        { name: "Rock Throw", power: 14, type: "rock" },
+        { name: "Rock Slide", power: 17, type: "rock" }
+      ],
+      ghost: [
+        { name: "Lick", power: 13, type: "ghost", paralyzeChance: 0.2 },
+        { name: "Shadow Sneak", power: 16, type: "ghost" }
+      ],
+      dragon: [
+        { name: "Twister", power: 14, type: "dragon" },
+        { name: "Dragon Breath", power: 17, type: "dragon", paralyzeChance: 0.3 }
+      ],
+      dark: [
+        { name: "Bite", power: 14, type: "dark" },
+        { name: "Night Slash", power: 17, type: "dark" }
+      ],
+      steel: [
+        { name: "Metal Claw", power: 14, type: "steel" },
+        { name: "Thunder Punch", power: 17, type: "electric", paralyzeChance: 0.25 }
+      ],
+      fairy: [
+        { name: "Fairy Wind", power: 14, type: "fairy" },
+        { name: "Draining Kiss", power: 16, type: "fairy" }
+      ]
+    };
+
+    const speciesMoveSets = {
+      bulbasaur: [
+        { name: "Tackle", power: 12, type: "normal" },
+        { name: "Growl", power: 8, type: "normal" },
+        { name: "Vine Whip", power: 14, type: "grass" },
+        { name: "Razor Leaf", power: 16, type: "grass" },
+        { name: "Sleep Powder", power: 8, type: "grass" }
+      ],
+      ivysaur: [
+        { name: "Vine Whip", power: 14, type: "grass" },
+        { name: "Razor Leaf", power: 16, type: "grass" },
+        { name: "Leech Seed", power: 10, type: "grass" },
+        { name: "Take Down", power: 16, type: "normal" },
+        { name: "Sleep Powder", power: 8, type: "grass" }
+      ],
+      venusaur: [
+        { name: "Razor Leaf", power: 16, type: "grass" },
+        { name: "Leech Seed", power: 10, type: "grass" },
+        { name: "Petal Blizzard", power: 18, type: "grass" },
+        { name: "Take Down", power: 16, type: "normal" },
+        { name: "Sleep Powder", power: 8, type: "grass" }
+      ],
+      charmander: [
+        { name: "Scratch", power: 12, type: "normal" },
+        { name: "Growl", power: 8, type: "normal" },
+        { name: "Ember", power: 14, type: "fire" },
+        { name: "Smokescreen", power: 8, type: "normal" },
+        { name: "Flamethrower", power: 18, type: "fire" }
+      ],
+      charmeleon: [
+        { name: "Scratch", power: 12, type: "normal" },
+        { name: "Ember", power: 14, type: "fire" },
+        { name: "Flame Burst", power: 16, type: "fire" },
+        { name: "Slash", power: 16, type: "normal" },
+        { name: "Flamethrower", power: 18, type: "fire" }
+      ],
+      charizard: [
+        { name: "Wing Attack", power: 16, type: "flying" },
+        { name: "Flame Burst", power: 16, type: "fire" },
+        { name: "Slash", power: 16, type: "normal" },
+        { name: "Flamethrower", power: 18, type: "fire" },
+        { name: "Heat Wave", power: 20, type: "fire" }
+      ],
+      squirtle: [
+        { name: "Tackle", power: 12, type: "normal" },
+        { name: "Tail Whip", power: 8, type: "normal" },
+        { name: "Water Gun", power: 14, type: "water" },
+        { name: "Withdraw", power: 8, type: "water" },
+        { name: "Bubble Beam", power: 16, type: "water" }
+      ],
+      wartortle: [
+        { name: "Water Gun", power: 14, type: "water" },
+        { name: "Bite", power: 14, type: "dark" },
+        { name: "Rapid Spin", power: 12, type: "normal" },
+        { name: "Bubble Beam", power: 16, type: "water" },
+        { name: "Protect", power: 8, type: "normal" }
+      ],
+      blastoise: [
+        { name: "Water Gun", power: 14, type: "water" },
+        { name: "Bite", power: 14, type: "dark" },
+        { name: "Flash Cannon", power: 18, type: "steel" },
+        { name: "Bubble Beam", power: 16, type: "water" },
+        { name: "Hydro Pump", power: 22, type: "water" }
+      ],
+      pikachu: [
+        { name: "Thunder Shock", power: 14, type: "electric", paralyzeChance: 0.3 },
+        { name: "Quick Attack", power: 14, type: "normal" },
+        { name: "Electro Ball", power: 16, type: "electric", paralyzeChance: 0.15 },
+        { name: "Thunder Wave", power: 8, type: "electric", paralyzeChance: 0.5 },
+        { name: "Spark", power: 16, type: "electric", paralyzeChance: 0.35 }
+      ],
+      raichu: [
+        { name: "Thunder Shock", power: 14, type: "electric", paralyzeChance: 0.3 },
+        { name: "Quick Attack", power: 14, type: "normal" },
+        { name: "Electro Ball", power: 16, type: "electric", paralyzeChance: 0.15 },
+        { name: "Thunder Punch", power: 17, type: "electric", paralyzeChance: 0.25 },
+        { name: "Spark", power: 16, type: "electric", paralyzeChance: 0.35 }
+      ],
+      chespin: [
+        { name: "Tackle", power: 12, type: "normal" },
+        { name: "Growl", power: 8, type: "normal" },
+        { name: "Vine Whip", power: 14, type: "grass" },
+        { name: "Rollout", power: 14, type: "rock" },
+        { name: "Seed Bomb", power: 18, type: "grass" }
+      ],
+      quilladin: [
+        { name: "Vine Whip", power: 14, type: "grass" },
+        { name: "Rollout", power: 14, type: "rock" },
+        { name: "Bite", power: 14, type: "dark" },
+        { name: "Seed Bomb", power: 18, type: "grass" },
+        { name: "Body Slam", power: 14, type: "normal", paralyzeChance: 0.2 }
+      ],
+      chesnaught: [
+        { name: "Seed Bomb", power: 18, type: "grass" },
+        { name: "Hammer Arm", power: 18, type: "fighting" },
+        { name: "Bite", power: 14, type: "dark" },
+        { name: "Body Slam", power: 14, type: "normal", paralyzeChance: 0.2 },
+        { name: "Pin Missile", power: 16, type: "bug" }
+      ],
+      fennekin: [
+        { name: "Scratch", power: 12, type: "normal" },
+        { name: "Tail Whip", power: 8, type: "normal" },
+        { name: "Ember", power: 14, type: "fire" },
+        { name: "Flame Charge", power: 16, type: "fire" },
+        { name: "Fire Spin", power: 16, type: "fire" }
+      ],
+      braixen: [
+        { name: "Ember", power: 14, type: "fire" },
+        { name: "Flame Charge", power: 16, type: "fire" },
+        { name: "Psybeam", power: 16, type: "psychic" },
+        { name: "Fire Spin", power: 16, type: "fire" },
+        { name: "Flamethrower", power: 18, type: "fire" }
+      ],
+      delphox: [
+        { name: "Flamethrower", power: 18, type: "fire" },
+        { name: "Psybeam", power: 16, type: "psychic" },
+        { name: "Mystical Fire", power: 18, type: "fire" },
+        { name: "Fire Spin", power: 16, type: "fire" },
+        { name: "Future Sight", power: 20, type: "psychic" }
+      ],
+      froakie: [
+        { name: "Pound", power: 12, type: "normal" },
+        { name: "Growl", power: 8, type: "normal" },
+        { name: "Bubble", power: 14, type: "water" },
+        { name: "Quick Attack", power: 14, type: "normal" },
+        { name: "Water Pulse", power: 16, type: "water" }
+      ],
+      frogadier: [
+        { name: "Bubble", power: 14, type: "water" },
+        { name: "Quick Attack", power: 14, type: "normal" },
+        { name: "Water Pulse", power: 16, type: "water" },
+        { name: "Smokescreen", power: 8, type: "normal" },
+        { name: "Lick", power: 13, type: "ghost", paralyzeChance: 0.2 }
+      ],
+      greninja: [
+        { name: "Water Pulse", power: 16, type: "water" },
+        { name: "Quick Attack", power: 14, type: "normal" },
+        { name: "Night Slash", power: 17, type: "dark" },
+        { name: "Water Shuriken", power: 18, type: "water" },
+        { name: "Smokescreen", power: 8, type: "normal" }
+      ]
+    };
+
+    const fallbackRoster = {
+      bulbasaur: { name: "Bulbasaur", types: ["grass"], rarity: "Common", color: "#8bcf7d", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "ivysaur" },
+      ivysaur: { name: "Ivysaur", types: ["grass", "poison"], rarity: "Rare", color: "#69bb69", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "venusaur" },
+      venusaur: { name: "Venusaur", types: ["grass", "poison"], rarity: "Rare", color: "#4ca35d", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: null },
+      charmander: { name: "Charmander", types: ["fire"], rarity: "Common", color: "#ff974f", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "charmeleon" },
+      charmeleon: { name: "Charmeleon", types: ["fire"], rarity: "Rare", color: "#ff7f4c", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "charizard" },
+      charizard: { name: "Charizard", types: ["fire", "flying"], rarity: "Rare", color: "#e86a3d", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: null },
+      squirtle: { name: "Squirtle", types: ["water"], rarity: "Common", color: "#7cd1f9", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "wartortle" },
+      wartortle: { name: "Wartortle", types: ["water"], rarity: "Rare", color: "#5bb6ea", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "blastoise" },
+      blastoise: { name: "Blastoise", types: ["water"], rarity: "Rare", color: "#4d95cc", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: null },
+      pikachu: { name: "Pikachu", types: ["electric"], rarity: "Rare", color: "#ffdc4f", captureRate: 190, isLegendary: false, isMythical: false, evolutionHint: "raichu" },
+      raichu: { name: "Raichu", types: ["electric"], rarity: "Rare", color: "#f3b14a", captureRate: 75, isLegendary: false, isMythical: false, evolutionHint: null },
+      chespin: { name: "Chespin", types: ["grass"], rarity: "Common", color: "#92cf58", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "quilladin" },
+      quilladin: { name: "Quilladin", types: ["grass"], rarity: "Rare", color: "#6fbe4f", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "chesnaught" },
+      chesnaught: { name: "Chesnaught", types: ["grass", "fighting"], rarity: "Rare", color: "#4f8f44", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: null },
+      fennekin: { name: "Fennekin", types: ["fire"], rarity: "Common", color: "#ffb061", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "braixen" },
+      braixen: { name: "Braixen", types: ["fire"], rarity: "Rare", color: "#f68d4d", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "delphox" },
+      delphox: { name: "Delphox", types: ["fire", "psychic"], rarity: "Rare", color: "#db6b42", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: null },
+      froakie: { name: "Froakie", types: ["water"], rarity: "Common", color: "#7cd2ff", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "frogadier" },
+      frogadier: { name: "Frogadier", types: ["water"], rarity: "Rare", color: "#58b1e3", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "greninja" },
+      greninja: { name: "Greninja", types: ["water", "dark"], rarity: "Rare", color: "#395eaf", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: null },
+      jigglypuff: { name: "Jigglypuff", types: ["fairy"], rarity: "Common", color: "#ffb1d0", captureRate: 170, isLegendary: false, isMythical: false, evolutionHint: "wigglytuff" },
+      snorlax: { name: "Snorlax", types: ["normal"], rarity: "Rare", color: "#2d6b8f", captureRate: 25, isLegendary: false, isMythical: false, evolutionHint: null },
+      geodude: { name: "Geodude", types: ["rock", "ground"], rarity: "Common", color: "#bfa46b", captureRate: 255, isLegendary: false, isMythical: false, evolutionHint: "graveler" },
+      magnemite: { name: "Magnemite", types: ["electric", "steel"], rarity: "Common", color: "#b8c8d8", captureRate: 190, isLegendary: false, isMythical: false, evolutionHint: "magneton" },
+      psyduck: { name: "Psyduck", types: ["water"], rarity: "Common", color: "#ffdc65", captureRate: 190, isLegendary: false, isMythical: false, evolutionHint: "golduck" },
+      growlithe: { name: "Growlithe", types: ["fire"], rarity: "Rare", color: "#ffb36a", captureRate: 190, isLegendary: false, isMythical: false, evolutionHint: "arcanine" },
+      abra: { name: "Abra", types: ["psychic"], rarity: "Rare", color: "#e3be74", captureRate: 200, isLegendary: false, isMythical: false, evolutionHint: "kadabra" },
+      dratini: { name: "Dratini", types: ["dragon"], rarity: "Rare", color: "#89a4ff", captureRate: 45, isLegendary: false, isMythical: false, evolutionHint: "dragonair" },
+      articuno: { name: "Articuno", types: ["ice", "flying"], rarity: "Legendary", color: "#a6ebff", captureRate: 3, isLegendary: true, isMythical: false, evolutionHint: null },
+      zapdos: { name: "Zapdos", types: ["electric", "flying"], rarity: "Legendary", color: "#ffd952", captureRate: 3, isLegendary: true, isMythical: false, evolutionHint: null },
+      moltres: { name: "Moltres", types: ["fire", "flying"], rarity: "Legendary", color: "#ff8c57", captureRate: 3, isLegendary: true, isMythical: false, evolutionHint: null },
+      mewtwo: { name: "Mewtwo", types: ["psychic"], rarity: "Legendary", color: "#c5b8ff", captureRate: 3, isLegendary: true, isMythical: false, evolutionHint: null },
+      mew: { name: "Mew", types: ["psychic"], rarity: "Mythical", color: "#ffb8df", captureRate: 45, isLegendary: false, isMythical: true, evolutionHint: null }
+    };
+
+    const legendaryPool = [
+      "articuno", "zapdos", "moltres", "mewtwo", "mew", "raikou", "entei", "suicune", "lugia", "ho-oh", "celebi",
+      "regirock", "regice", "registeel", "latias", "latios", "kyogre", "groudon", "rayquaza", "jirachi", "deoxys",
+      "uxie", "mesprit", "azelf", "dialga", "palkia", "heatran", "regigigas", "giratina", "cresselia", "phione",
+      "manaphy", "darkrai", "shaymin", "arceus", "victini", "cobalion", "terrakion", "virizion", "tornadus", "thundurus",
+      "reshiram", "zekrom", "landorus", "kyurem", "keldeo", "meloetta", "genesect", "xerneas", "yveltal", "zygarde",
+      "diancie", "hoopa", "volcanion", "type-null", "silvally", "tapu-koko", "tapu-lele", "tapu-bulu", "tapu-fini",
+      "cosmog", "cosmoem", "solgaleo", "lunala", "nihilego", "buzzwole", "pheromosa", "xurkitree", "celesteela",
+      "kartana", "guzzlord", "necrozma", "magearna", "marshadow", "zeraora", "meltan", "melmetal", "zacian", "zamazenta",
+      "eternatus", "kubfu", "urshifu", "zarude", "regieleki", "regidrago", "glastrier", "spectrier", "calyrex",
+      "enamorus", "koraidon", "miraidon", "ting-lu", "chien-pao", "wo-chien", "chi-yu", "okidogi", "munkidori",
+      "fezandipiti", "ogerpon", "terapagos", "pecharunt"
+    ];
+
+    const gymTemplates = [
+      { id: "rock", name: "Granite Gym", leader: "Petra Vale", type: "rock", x: -620, y: 150, city: "Stonevale City", team: ["geodude", "onix", "rhyhorn"] },
+      { id: "water", name: "Splash Gym", leader: "Nerida Cross", type: "water", x: -320, y: -40, city: "Harbor City", team: ["psyduck", "poliwag", "squirtle"] },
+      { id: "electric", name: "Voltage Gym", leader: "Aster Quinn", type: "electric", x: 60, y: -150, city: "Volt City", team: ["magnemite", "voltorb", "pikachu"] },
+      { id: "grass", name: "Verdant Gym", leader: "Sylvie Rowan", type: "grass", x: 360, y: -20, city: "Leafmere City", team: ["oddish", "bellsprout", "bulbasaur"] },
+      { id: "fire", name: "Blaze Gym", leader: "Ignis Vale", type: "fire", x: 680, y: 170, city: "Cinder City", team: ["growlithe", "vulpix", "charmander"] },
+      { id: "psychic", name: "Mind Gym", leader: "Selene Wren", type: "psychic", x: 420, y: 310, city: "Oracle City", team: ["abra", "drowzee", "mr-mime"] },
+      { id: "ice", name: "Frost Gym", leader: "Eira North", type: "ice", x: -40, y: 390, city: "Frostford City", team: ["snover", "spheal", "sneasel"] },
+      { id: "dragon", name: "Skyfang Gym", leader: "Caelan Drake", type: "dragon", x: -460, y: 320, city: "Drakecrest City", team: ["dratini", "bagon", "gible"] }
+    ].map((gym) => ({
+      ...gym,
+      x: gym.x * WORLD_SCALE,
+      y: gym.y * WORLD_SCALE
+    }));
+
+    const cityTemplates = [
+      { name: "Oakroot Town", x: 0, y: 0, kind: "town", description: "Professor Vibes runs a lab here." },
+      { name: "Harbor City", x: -320, y: -40, kind: "city", gymId: "water" },
+      { name: "Volt City", x: 60, y: -150, kind: "city", gymId: "electric" },
+      { name: "Leafmere City", x: 360, y: -20, kind: "city", gymId: "grass" },
+      { name: "Stonevale City", x: -620, y: 150, kind: "city", gymId: "rock" },
+      { name: "Cinder City", x: 680, y: 170, kind: "city", gymId: "fire" },
+      { name: "Oracle City", x: 420, y: 310, kind: "city", gymId: "psychic" },
+      { name: "Frostford City", x: -40, y: 390, kind: "city", gymId: "ice" },
+      { name: "Drakecrest City", x: -460, y: 320, kind: "city", gymId: "dragon" },
+      { name: "League Plateau", x: 0, y: -430, kind: "league" }
+    ].map((city) => ({
+      ...city,
+      x: city.x * WORLD_SCALE,
+      y: city.y * WORLD_SCALE
+    }));
+
+    const routeBranches = [
+      [ { x: 0, y: 0 }, { x: -140, y: -20 }, { x: -320, y: -40 } ],
+      [ { x: 0, y: 0 }, { x: 100, y: -80 }, { x: 60, y: -150 } ],
+      [ { x: 60, y: -150 }, { x: 220, y: -110 }, { x: 360, y: -20 } ],
+      [ { x: -320, y: -40 }, { x: -480, y: 40 }, { x: -620, y: 150 } ],
+      [ { x: 360, y: -20 }, { x: 520, y: 60 }, { x: 680, y: 170 } ],
+      [ { x: 360, y: -20 }, { x: 360, y: 150 }, { x: 420, y: 310 } ],
+      [ { x: 0, y: 0 }, { x: -40, y: 170 }, { x: -40, y: 390 } ],
+      [ { x: -40, y: 390 }, { x: -230, y: 360 }, { x: -460, y: 320 } ],
+      [ { x: 60, y: -150 }, { x: 20, y: -290 }, { x: 0, y: -430 } ]
+    ].map((branch) => branch.map((point) => ({
+      x: point.x * WORLD_SCALE,
+      y: point.y * WORLD_SCALE
+    })));
+
+    const routeSignTemplates = [
+      { x: -28, y: -12, lines: ["Rock Gym <-", "Electric Gym ->"] },
+      { x: 70, y: -128, lines: ["League ^", "Water Gym ->"] },
+      { x: 330, y: -10, lines: ["Water Gym ->", "Grass Gym v"] },
+      { x: -26, y: 150, lines: ["Ice Gym v", "Dragon Gym <-"] },
+      { x: -42, y: 364, lines: ["Dragon Gym <-", "Ice Gym v"] },
+      { x: 374, y: 134, lines: ["Fire Gym v", "Electric Gym ^"] },
+      { x: 500, y: 58, lines: ["Water Gym ->"] },
+      { x: -470, y: 36, lines: ["Rock Gym <-"] },
+      { x: 16, y: -278, lines: ["League ^", "Lab v"] },
+      { x: 206, y: -108, lines: ["Electric Gym ->", "League <-"] },
+      { x: 392, y: 294, lines: ["Fire Gym v"] },
+      { x: -236, y: 348, lines: ["Dragon Gym <-"] }
+    ].map((sign) => ({
+      ...sign,
+      x: sign.x * WORLD_SCALE,
+      y: sign.y * WORLD_SCALE
+    }));
+
+    const cityNpcConfigs = {
+      "Harbor City": [
+        { npcName: "Dockside Mina", reward: { type: "potions", amount: 3 }, line: "You look like you could use a few potions." },
+        { npcName: "Sailor Reef", battleTeam: ["magikarp", "horsea"], line: "The harbor settles everything with a battle." }
+      ],
+      "Volt City": [
+        { npcName: "Static Zoe", reward: { type: "masterBalls", amount: 1 }, line: "You have hero energy. Take this." },
+        { npcName: "Breaker Finn", battleTeam: ["mareep", "electabuzz"], reward: { type: "potions", amount: 2 }, line: "Beat me and I will share my stash." }
+      ],
+      "Leafmere City": [
+        { npcName: "Gardener Rue", reward: { type: "potions", amount: 4 }, line: "Nature says healing items are always a good idea." },
+        { npcName: "Scout Moss", battleTeam: ["oddish", "paras"], line: "The hedges demand a duel." }
+      ],
+      "Stonevale City": [
+        { npcName: "Miner Jett", battleTeam: ["geodude", "roggenrola"], reward: { type: "potions", amount: 2 }, line: "Let's see if your team is quarry-ready." },
+        { npcName: "Caretaker Pebble", reward: { type: "masterBalls", amount: 1 }, line: "I found this in a cave and do not want the responsibility." }
+      ],
+      "Cinder City": [
+        { npcName: "Chef Ember", reward: { type: "potions", amount: 5 }, line: "Spicy soup and potions fix nearly everything." },
+        { npcName: "Blaze Courier", battleTeam: ["ponyta", "growlithe"], line: "Delivery battle time." }
+      ],
+      "Oracle City": [
+        { npcName: "Reader Sel", reward: { type: "masterBalls", amount: 1 }, line: "I foresaw you catching something ridiculous." },
+        { npcName: "Mind Twin Ori", battleTeam: ["abra", "slowpoke"], reward: { type: "potions", amount: 2 }, line: "I predicted this exact battle." }
+      ],
+      "Frostford City": [
+        { npcName: "Skater Lumi", battleTeam: ["snover", "snorunt"], line: "Slip into battle." },
+        { npcName: "Innkeeper Hale", reward: { type: "potions", amount: 4 }, line: "Travelers should never leave empty-handed." }
+      ],
+      "Drakecrest City": [
+        { npcName: "Rider Kael", battleTeam: ["gabite", "fraxure"], reward: { type: "masterBalls", amount: 1 }, line: "Beat me and the prize is yours." },
+        { npcName: "Archivist Vena", reward: { type: "potions", amount: 3 }, line: "Dragon lore says to stay ready." }
+      ]
+    };
+
+    const houseScatterOffsets = [
+      { x: -260, y: 120 }, { x: -80, y: 210 }, { x: 140, y: 95 }, { x: 260, y: 190 },
+      { x: -210, y: 300 }, { x: 10, y: 320 }, { x: 220, y: 290 }, { x: -40, y: 390 },
+      { x: 310, y: 360 }, { x: -300, y: 390 }
+    ];
+
+    const cityHouseTemplates = cityTemplates
+      .filter((city) => city.kind === "city")
+      .flatMap((city) => {
+        const configs = cityNpcConfigs[city.name] || [];
+        const bonusHouses = Array.from({ length: 6 }, (_, index) => ({
+          npcName: `${city.name.split(" ")[0]} Resident ${index + 1}`,
+          line: "The city feels alive today.",
+          reward: index % 3 === 0 ? { type: "potions", amount: 1 } : null
+        }));
+        return [...configs, ...bonusHouses].map((config, index) => ({
+          id: `${city.name.toLowerCase().replace(/\s+/g, "-")}-house-${index + 1}`,
+          city: city.name,
+          x: city.x + houseScatterOffsets[index % houseScatterOffsets.length].x,
+          y: city.y + houseScatterOffsets[index % houseScatterOffsets.length].y,
+          ...config
+        }));
+      });
+
+    const landmarkTemplates = [
+      { id: "glimmer-mine", name: "Glimmer Mine", kind: "mine", x: 760, y: 240, task: "Mine deep in the crystal wall for a hidden Mega Stone." },
+      { id: "amber-tower", name: "Amber Tower", kind: "tower", x: 1080, y: -420, task: "A trainer lost a map upstairs.", reward: { type: "potions", amount: 2 } },
+      { id: "silver-maze", name: "Silver Maze", kind: "maze", x: -1280, y: -220, task: "Guide a rookie trainer through the hedge maze.", reward: { type: "potions", amount: 3 } },
+      { id: "moon-castle", name: "Moon Castle", kind: "castle", x: 1320, y: 640, task: "Help a guard calm a nervous battle partner.", reward: { type: "masterBalls", amount: 1 } },
+      { id: "ember-spire", name: "Ember Spire", kind: "tower", x: -1460, y: 920, task: "Carry medicine up the hot steps.", reward: { type: "potions", amount: 4 } }
+    ].map((place) => ({ ...place, x: place.x * (WORLD_SCALE / 4.9), y: place.y * (WORLD_SCALE / 4.9) }));
+
+    const routeTrainerPool = [
+      { trainerName: "Brock", style: "friend", partner: "eevee" },
+      { trainerName: "Gary", style: "battle", team: ["pidgey", "oddish"] },
+      { trainerName: "Tracey", style: "friend", partner: "riolu" },
+      { trainerName: "Paul", style: "battle", team: ["houndour", "magnemite"] },
+      { trainerName: "Clemont", style: "friend", partner: "ralts" },
+      { trainerName: "Trip", style: "battle", team: ["psyduck", "electrike"] },
+      { trainerName: "Drew", style: "battle", team: ["roselia", "zigzagoon"] },
+      { trainerName: "Alain", style: "battle", team: ["bagon", "charmeleon"] },
+      { trainerName: "Morrison", style: "friend", partner: "growlithe" },
+      { trainerName: "Ritchie", style: "battle", team: ["butterfree", "pikachu"] },
+      { trainerName: "Tyson", style: "battle", team: ["meowth", "swellow"] },
+      { trainerName: "Stephan", style: "battle", team: ["zebstrika", "boldore"] },
+      { trainerName: "Bianca", style: "friend", partner: "minccino" },
+      { trainerName: "Barry", style: "battle", team: ["starly", "buizel"] },
+      { trainerName: "Conway", style: "battle", team: ["duskull", "slowking"] },
+      { trainerName: "Zoey", style: "friend", partner: "glameow" },
+      { trainerName: "Nando", style: "battle", team: ["roselia", "kricketune"] },
+      { trainerName: "Hop", style: "friend", partner: "wooloo" },
+      { trainerName: "Marnie", style: "battle", team: ["morpeko", "scraggy"] },
+      { trainerName: "Bede", style: "battle", team: ["hatenna", "ponyta"] },
+      { trainerName: "Kiawe", style: "friend", partner: "marowak" },
+      { trainerName: "Lana", style: "friend", partner: "popplio" },
+      { trainerName: "Sophocles", style: "battle", team: ["charjabug", "togedemaru"] },
+      { trainerName: "Gladion", style: "battle", team: ["type-null", "zoroark"] },
+      { trainerName: "Goh", style: "friend", partner: "scorbunny" },
+      { trainerName: "Chloe", style: "friend", partner: "yamper" },
+      { trainerName: "Korrina", style: "battle", team: ["lucario", "machoke"] },
+      { trainerName: "Shauna", style: "friend", partner: "bulbasaur" },
+      { trainerName: "Trevor", style: "battle", team: ["pikachu", "charmeleon"] },
+      { trainerName: "Tierno", style: "battle", team: ["wartortle", "hitmontop"] }
+    ];
+
+    const megaStoneMap = {
+      lucario: "lucarionite",
+      metagross: "metagrossite",
+      charizard: "charizardite-x",
+      blaziken: "blazikenite"
+    };
+
+    const megaForms = {
+      lucario: {
+        name: "Mega Lucario",
+        color: "#4f77d8",
+        boost: 26,
+        sprite: "https://play.pokemonshowdown.com/sprites/ani/lucario-mega.gif"
+      },
+      metagross: {
+        name: "Mega Metagross",
+        color: "#6fa7d6",
+        boost: 28,
+        sprite: "https://play.pokemonshowdown.com/sprites/ani/metagross-mega.gif"
+      },
+      charizard: {
+        name: "Mega Charizard X",
+        color: "#3f5377",
+        boost: 26,
+        sprite: "https://play.pokemonshowdown.com/sprites/ani/charizard-megax.gif"
+      },
+      blaziken: {
+        name: "Mega Blaziken",
+        color: "#df6038",
+        boost: 24,
+        sprite: "https://play.pokemonshowdown.com/sprites/ani/blaziken-mega.gif"
+      }
+    };
+
+    const regionOrder = ["kanto", "johto", "hoenn", "sinnoh", "unova", "kalos", "alola", "galar", "paldea"];
+    const regionConfigs = {
+      kanto: {
+        name: "Kanto",
+        town: "Oakroot Town",
+        professor: "Professor Vibes",
+        girlTrainer: "Misty",
+        starters: ["pikachu", "bulbasaur", "charmander", "squirtle"],
+        league: [
+          { name: "League Round 1", leader: "Marshal Byte", team: ["pidgeot", "primeape", "raichu"] },
+          { name: "League Round 2", leader: "Dame Syntax", team: ["alakazam", "lapras", "arcanine"] },
+          { name: "League Round 3", leader: "Lord Semicolon", team: ["gengar", "snorlax", "gyarados"] },
+          { name: "League Final", leader: "Champion Syntax", team: ["dragonite", "lucario", "gengar", "lapras", "tyranitar", "garchomp"] }
+        ]
+      },
+      kalos: {
+        name: "Kalos",
+        town: "Lumiose Outskirts",
+        professor: "Professor Sycamore Vibes",
+        girlTrainer: "Serena",
+        starters: ["chespin", "fennekin", "froakie"],
+        league: [
+          { name: "League Round 1", leader: "Lady Prism", team: ["florges", "heliolisk", "meowstic"] },
+          { name: "League Round 2", leader: "Sir Aegis", team: ["aegislash", "dragalge", "hawlucha"] },
+          { name: "League Round 3", leader: "Duke Quartz", team: ["goodra", "talonflame", "aurorus"] },
+          { name: "League Final", leader: "Champion Lumiere", team: ["greninja", "delphox", "chesnaught", "gardevoir", "noivern", "aegislash"] }
+        ]
+      },
+      johto: {
+        name: "Johto",
+        town: "New Bark Outskirts",
+        professor: "Professor Elm Vibes",
+        girlTrainer: "Marina",
+        starters: ["chikorita", "cyndaquil", "totodile"],
+        league: [{ name: "League Round 1", leader: "Johto Ace", team: ["bayleef", "quilava", "croconaw"] }]
+      },
+      hoenn: {
+        name: "Hoenn",
+        town: "Littleroot Rise",
+        professor: "Professor Birch Vibes",
+        girlTrainer: "May",
+        starters: ["treecko", "torchic", "mudkip"],
+        league: [{ name: "League Round 1", leader: "Hoenn Ace", team: ["grovyle", "combusken", "marshtomp"] }]
+      },
+      sinnoh: {
+        name: "Sinnoh",
+        town: "Twinleaf Lane",
+        professor: "Professor Rowan Vibes",
+        girlTrainer: "Dawn",
+        starters: ["turtwig", "chimchar", "piplup"],
+        league: [{ name: "League Round 1", leader: "Sinnoh Ace", team: ["staravia", "luxio", "gabite"] }]
+      },
+      unova: {
+        name: "Unova",
+        town: "Nuvema Road",
+        professor: "Professor Juniper Vibes",
+        girlTrainer: "Iris",
+        starters: ["snivy", "tepig", "oshawott"],
+        league: [{ name: "League Round 1", leader: "Unova Ace", team: ["servine", "pignite", "dewott"] }]
+      },
+      alola: {
+        name: "Alola",
+        town: "Iki Edge",
+        professor: "Professor Kukui Vibes",
+        girlTrainer: "Lillie",
+        starters: ["rowlet", "litten", "popplio"],
+        league: [{ name: "League Round 1", leader: "Alola Ace", team: ["dartrix", "torracat", "brionne"] }]
+      },
+      galar: {
+        name: "Galar",
+        town: "Postwick Trail",
+        professor: "Professor Magnolia Vibes",
+        girlTrainer: "Gloria",
+        starters: ["grookey", "scorbunny", "sobble"],
+        league: [{ name: "League Round 1", leader: "Galar Ace", team: ["thwackey", "raboot", "drizzile"] }]
+      },
+      paldea: {
+        name: "Paldea",
+        town: "Cabo Path",
+        professor: "Professor Sada Vibes",
+        girlTrainer: "Juliana",
+        starters: ["sprigatito", "fuecoco", "quaxly"],
+        league: [{ name: "League Round 1", leader: "Paldea Ace", team: ["floragato", "crocalor", "quaxwell"] }]
+      }
+    };
+
+    const state = {
+      mode: "start",
+      view: "field",
+      time: 0,
+      trainerName: "Configure Trainer",
+      message: "Loading National Dex data...",
+      starterChoice: null,
+      currentRegion: "kanto",
+      unlockedRegions: ["kanto"],
+      leagueRound: 0,
+      gender: null,
+      isMobile: window.matchMedia("(max-width: 820px)").matches || window.matchMedia("(pointer: coarse)").matches,
+      mobileIntroSeen: false,
+      openingScene: "gender",
+      currentCity: regionConfigs.kanto.town,
+      season: "spring",
+      seasonVisual: null,
+      player: { x: 0, y: 0, speed: 210, bob: 0 },
+      party: [],
+      activeTeamIds: [],
+      seen: new Set(),
+      caught: new Set(),
+      dexEntries: new Map(),
+      gyms: gymTemplates.map((gym) => ({ ...gym, defeated: false })),
+      houses: cityHouseTemplates.map((house) => ({ ...house, cleared: false, rewardClaimed: false })),
+      landmarks: landmarkTemplates.map((place) => ({ ...place, cleared: false })),
+      friends: [],
+      encounter: null,
+      showDex: false,
+      showLeaveMenu: false,
+      showSwitchMenu: false,
+      dexPage: 0,
+      activeBattleMonIndex: 0,
+      battleFlash: 0,
+      battleEffect: null,
+      notification: null,
+      dialogue: null,
+      pendingAction: false,
+      teamSelectContext: null,
+      selectedTeamIds: [],
+      items: { potions: 0, masterBalls: 0, megaStones: [], certifiedMegaStones: [], hasPickaxe: false },
+      accountEmail: "",
+      accountPassword: "",
+      accountAuthenticated: false,
+      accountStatusMessage: "Create or sign in to save progress on this browser.",
+      authEmailDraft: "",
+      authPasswordDraft: "",
+      lastAutoSave: 0,
+      loadStatus: "loading",
+      nationalNames: Object.keys(fallbackRoster),
+      nationalDexCount: Object.keys(fallbackRoster).length,
+      cache: new Map(),
+      spriteCache: new Map(),
+      evolutionCache: new Map(),
+      clouds: Array.from({ length: 9 }, (_, i) => ({ x: Math.random() * W, y: 42 + i * 26, size: 24 + Math.random() * 30, speed: 6 + Math.random() * 12 }))
+    };
+
+    const genderChoices = ["Boy", "Girl", "Non-binary"];
+
+    function prettifyName(name) {
+      return name
+        .split("-")
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(" ");
+    }
+
+    function hexToRgb(hex) {
+      const cleaned = hex.replace("#", "");
+      const full = cleaned.length === 3
+        ? cleaned.split("").map((ch) => ch + ch).join("")
+        : cleaned;
+      const value = parseInt(full, 16);
+      return {
+        r: (value >> 16) & 255,
+        g: (value >> 8) & 255,
+        b: value & 255
+      };
+    }
+
+    function mixColor(a, b, t) {
+      const left = hexToRgb(a);
+      const right = hexToRgb(b);
+      const blend = Math.max(0, Math.min(1, t));
+      const r = Math.round(left.r + (right.r - left.r) * blend);
+      const g = Math.round(left.g + (right.g - left.g) * blend);
+      const bVal = Math.round(left.b + (right.b - left.b) * blend);
+      return `rgb(${r}, ${g}, ${bVal})`;
+    }
+
+    function getSeasonVisuals(time) {
+      const cycle = time % 180;
+      if (cycle < 36) {
+        return {
+          season: "spring",
+          phase: "spring",
+          sky: ["#9ce4ff", "#dff7d1", "#bfe98f"],
+          route: "#7ed446",
+          treeMode: "spring",
+          weather: "none",
+          autumnProgress: 0
+        };
+      }
+      if (cycle < 72) {
+        return {
+          season: "summer",
+          phase: "summer",
+          sky: ["#77d4ff", "#ccf3b6", "#9ed65e"],
+          route: "#73cc3f",
+          treeMode: "summer",
+          weather: "none",
+          autumnProgress: 0
+        };
+      }
+      if (cycle < 86) {
+        return {
+          season: "autumn",
+          phase: "autumn-wind",
+          sky: ["#b0dcff", "#ffe3b5", "#d9c56a"],
+          route: "#b98f52",
+          treeMode: "summer",
+          weather: "leaves",
+          autumnProgress: 0.12
+        };
+      }
+      if (cycle < 104) {
+        return {
+          season: "autumn",
+          phase: "autumn-fade",
+          sky: ["#a8d4ff", "#ffd8ad", "#d2af6b"],
+          route: "#b7864d",
+          treeMode: "autumn-fade",
+          weather: "leaves",
+          autumnProgress: (cycle - 86) / 18
+        };
+      }
+      if (cycle < 126) {
+        return {
+          season: "autumn",
+          phase: "autumn",
+          sky: ["#97c8f9", "#ffd0a1", "#c99954"],
+          route: "#aa7742",
+          treeMode: "autumn",
+          weather: "leaves-light",
+          autumnProgress: 1
+        };
+      }
+      if (cycle < 140) {
+        return {
+          season: "winter",
+          phase: "rainfall",
+          sky: ["#87a8c4", "#cdd7dd", "#b4c8b4"],
+          route: "#a8a18f",
+          treeMode: "late-autumn",
+          weather: "rain",
+          autumnProgress: 1
+        };
+      }
+      if (cycle < 154) {
+        return {
+          season: "winter",
+          phase: "snowfall",
+          sky: ["#9db8cd", "#e3ebf0", "#d7e5dd"],
+          route: "#c6c9ca",
+          treeMode: "winter-early",
+          weather: "sleet",
+          autumnProgress: 1
+        };
+      }
+      return {
+        season: "winter",
+        phase: "winter",
+        sky: ["#cde8ff", "#f2f7ff", "#e3f0ff"],
+        route: "#edf5ff",
+        treeMode: "winter",
+        weather: "snow",
+        autumnProgress: 1
+      };
+    }
+
+    function typeColor(type) {
+      return typeColors[type] || "#9eb4c8";
+    }
+
+    function currentRegionConfig() {
+      return regionConfigs[state.currentRegion] || regionConfigs.kanto;
+    }
+
+    function currentTrainerProfile(enemy = false) {
+      if (enemy) {
+        return {
+          name: "Rival Trainer",
+          jacket: "#404f70",
+          shirt: "#dbe1f0",
+          hair: "#2e231d",
+          accent: "#d44658",
+          hat: "visor"
+        };
+      }
+      if (state.gender === "Boy") {
+        return {
+          name: "Ash Ketchum",
+          jacket: "#2b6ea4",
+          shirt: "#eef4f8",
+          hair: "#1f1c19",
+          accent: "#d94949",
+          hat: "ash"
+        };
+      }
+      if (state.gender === "Girl") {
+        if (state.currentRegion === "johto") {
+          return { name: "Marina", jacket: "#3f88cf", shirt: "#eef7ff", hair: "#533b2d", accent: "#f26c63", hat: "visor" };
+        }
+        if (state.currentRegion === "hoenn") {
+          return { name: "May", jacket: "#d64c4c", shirt: "#fff0f0", hair: "#7a5035", accent: "#45b45e", hat: "bandana" };
+        }
+        if (state.currentRegion === "sinnoh") {
+          return { name: "Dawn", jacket: "#1f3961", shirt: "#edf5ff", hair: "#253458", accent: "#e86f78", hat: "beanie" };
+        }
+        if (state.currentRegion === "unova") {
+          return { name: "Iris", jacket: "#7f50bf", shirt: "#f6ecff", hair: "#5a2d24", accent: "#ff9d4a", hat: "crown" };
+        }
+        if (state.currentRegion === "kalos") {
+          return {
+            name: "Serena",
+            jacket: "#cf6d52",
+            shirt: "#f8efe4",
+            hair: "#8a6237",
+            accent: "#d76d6d",
+            hat: "serena"
+          };
+        }
+        if (state.currentRegion === "alola") {
+          return { name: "Lillie", jacket: "#faf5e8", shirt: "#ffffff", hair: "#f0d697", accent: "#79a4d9", hat: "sunhat" };
+        }
+        if (state.currentRegion === "galar") {
+          return { name: "Gloria", jacket: "#8a5a39", shirt: "#f6efe7", hair: "#50342a", accent: "#d98a3f", hat: "beret" };
+        }
+        if (state.currentRegion === "paldea") {
+          return { name: "Juliana", jacket: "#4062b2", shirt: "#eef2ff", hair: "#44312a", accent: "#f0894d", hat: "cap" };
+        }
+        return {
+          name: "Misty",
+          jacket: "#f1c640",
+          shirt: "#fff5d4",
+          hair: "#d47b2f",
+          accent: "#db5f48",
+          hat: "misty"
+        };
+      }
+      return {
+        name: "Trainer",
+        jacket: "#4a617a",
+        shirt: "#edf3f8",
+        hair: "#3d3029",
+        accent: "#8a5ed1",
+        hat: "visor"
+      };
+    }
+
+    function notify(text, kind = "info") {
+      state.notification = { text, kind, timer: 3 };
+    }
+
+    function currentStarterChoices() {
+      return currentRegionConfig().starters;
+    }
+
+    function nextRegionKey() {
+      const index = regionOrder.indexOf(state.currentRegion);
+      return index >= 0 ? regionOrder[index + 1] || null : null;
+    }
+
+    function showRegionTravelOverlay(regionKey) {
+      const region = regionConfigs[regionKey];
+      panel.innerHTML = `
+        <h1>${currentRegionConfig().name} Cleared</h1>
+        <p>
+          You conquered all 4 League rounds. ${region ? `${region.name} is now open, and ${region.professor} has a fresh starter waiting.` : "Your legend continues."}
+        </p>
+        <button class="ui-button" data-action="travel-region" data-region="${regionKey}">${region ? `Begin ${region.name} Journey` : "Start Again"}</button>
+      `;
+      overlay.style.display = "grid";
+    }
+
+    function gymBadges() {
+      return state.gyms.filter((gym) => gym.defeated).length;
+    }
+
+    function leagueUnlocked() {
+      return gymBadges() === state.gyms.length;
+    }
+
+    function updateHud() {
+      const activeCount = activeParty().length;
+      const reserveCount = Math.max(0, state.party.length - activeCount);
+      trainerValue.textContent = "";
+      statusText.textContent = "";
+    }
+
+    const API_BASE = "/api";
+
+    function normalizeEmail(email) {
+      return (email || "").trim().toLowerCase();
+    }
+
+    async function apiRequest(path, options = {}) {
+      const response = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || `Request failed: ${response.status}`);
+      }
+      return data;
+    }
+
+    function buildSaveSnapshot() {
+      return {
+        currentRegion: state.currentRegion,
+        unlockedRegions: [...state.unlockedRegions],
+        leagueRound: state.leagueRound,
+        gender: state.gender,
+        starterChoice: state.starterChoice,
+        currentCity: state.currentCity,
+        player: { ...state.player },
+        party: JSON.parse(JSON.stringify(state.party)),
+        activeTeamIds: [...state.activeTeamIds],
+        seen: [...state.seen],
+        caught: [...state.caught],
+        dexEntries: Array.from(state.dexEntries.entries()),
+        gyms: JSON.parse(JSON.stringify(state.gyms)),
+        houses: JSON.parse(JSON.stringify(state.houses)),
+        landmarks: JSON.parse(JSON.stringify(state.landmarks)),
+        friends: JSON.parse(JSON.stringify(state.friends)),
+        items: JSON.parse(JSON.stringify(state.items))
+      };
+    }
+
+    function restoreSaveSnapshot(snapshot) {
+      if (!snapshot) return false;
+      state.currentRegion = snapshot.currentRegion || "kanto";
+      state.unlockedRegions = snapshot.unlockedRegions?.length ? snapshot.unlockedRegions : ["kanto"];
+      state.leagueRound = snapshot.leagueRound || 0;
+      state.gender = snapshot.gender || state.gender;
+      state.starterChoice = snapshot.starterChoice || state.starterChoice;
+      state.currentCity = snapshot.currentCity || currentRegionConfig().town;
+      state.player = { ...state.player, ...(snapshot.player || {}) };
+      state.party = snapshot.party || [];
+      state.activeTeamIds = snapshot.activeTeamIds || [];
+      state.seen = new Set(snapshot.seen || []);
+      state.caught = new Set(snapshot.caught || []);
+      state.dexEntries = new Map(snapshot.dexEntries || []);
+      state.gyms = snapshot.gyms || gymTemplates.map((gym) => ({ ...gym, defeated: false }));
+      state.houses = snapshot.houses || cityHouseTemplates.map((house) => ({ ...house, cleared: false, rewardClaimed: false }));
+      state.landmarks = snapshot.landmarks || landmarkTemplates.map((place) => ({ ...place, cleared: false }));
+      state.friends = snapshot.friends || [];
+      state.items = snapshot.items || { potions: 0, masterBalls: 0, megaStones: [], certifiedMegaStones: [], hasPickaxe: false };
+      state.mode = "playing";
+      state.view = "field";
+      state.openingScene = "world";
+      state.encounter = null;
+      state.dialogue = null;
+      state.showDex = false;
+      state.showLeaveMenu = false;
+      state.showSwitchMenu = false;
+      state.pendingAction = false;
+      state.battleEffect = null;
+      state.notification = null;
+      state.lastAutoSave = state.time;
+      updateHud();
+      hideOverlay();
+      return true;
+    }
+
+    async function saveAccountProgress(showMessage = false) {
+      if (!state.accountEmail || !state.accountPassword || !state.accountAuthenticated) return false;
+      await apiRequest("/save", {
+        method: "POST",
+        body: JSON.stringify({
+          email: state.accountEmail,
+          password: state.accountPassword,
+          save: buildSaveSnapshot()
+        })
+      });
+      state.lastAutoSave = state.time;
+      if (showMessage) {
+        state.accountStatusMessage = `Progress saved for ${state.accountEmail}.`;
+      }
+      return true;
+    }
+
+    async function signInWithAccount(email, password) {
+      const normalized = normalizeEmail(email);
+      if (!normalized || !password) {
+        state.accountStatusMessage = "Enter both an email and a password first.";
+        refreshStarterPanel();
+        return;
+      }
+      try {
+        const result = await apiRequest("/auth", {
+          method: "POST",
+          body: JSON.stringify({ email: normalized, password })
+        });
+        state.accountEmail = normalized;
+        state.accountPassword = password;
+        state.accountAuthenticated = true;
+        state.accountStatusMessage = result.created
+          ? `Account created for ${normalized}. Progress will autosave to the server.`
+          : result.hasSave
+            ? `Signed in as ${normalized}. You can load your saved journey.`
+            : `Signed in as ${normalized}. No saved journey yet.`;
+      } catch (error) {
+        state.accountAuthenticated = false;
+        state.accountStatusMessage = error.message || "Could not connect to the account server.";
+      }
+      state.authEmailDraft = normalized;
+      state.authPasswordDraft = password;
+      refreshStarterPanel();
+    }
+
+    async function loadAccountProgress() {
+      if (!state.accountEmail || !state.accountPassword || !state.accountAuthenticated) {
+        state.accountStatusMessage = "Sign in first so there is an account to load.";
+        refreshStarterPanel();
+        return;
+      }
+      let result;
+      try {
+        result = await apiRequest("/save/load", {
+          method: "POST",
+          body: JSON.stringify({
+            email: state.accountEmail,
+            password: state.accountPassword
+          })
+        });
+      } catch (error) {
+        state.accountStatusMessage = error.message || "Could not load progress from the server.";
+        refreshStarterPanel();
+        return;
+      }
+      if (!result.save) {
+        state.accountStatusMessage = "This account exists, but it does not have a saved journey yet.";
+        refreshStarterPanel();
+        return;
+      }
+      restoreSaveSnapshot(result.save);
+      notify("Progress Loaded", "info");
+      state.message = `Welcome back, ${state.accountEmail}. Your saved journey is ready.`;
+      updateHud();
+    }
+
+    function openDialogue(name, text, action = null) {
+      state.dialogue = { name, text, timer: 0, action };
+      state.view = "house";
+      updateHud();
+    }
+
+    function closeDialogue() {
+      state.dialogue = null;
+      if (state.mode === "playing") {
+        state.view = "field";
+      }
+      updateHud();
+    }
+
+    function openStartPanel() {
+      if (state.isMobile && !state.mobileIntroSeen) {
+        renderMobileIntroPanel();
+        return;
+      }
+      refreshStarterPanel();
+      overlay.style.display = "grid";
+    }
+
+    function showOverlay(title, body, cta) {
+      panel.innerHTML = `
+        <h1>${title}</h1>
+        <p>${body}</p>
+        <button class="ui-button" data-action="restart-run">${cta}</button>
+      `;
+      overlay.style.display = "grid";
+    }
+
+    function refreshStarterPanel() {
+      if (state.mode !== "start") return;
+      const genderButtons = genderChoices.map((label) => `
+        <button class="ui-button ${state.gender === label ? "active" : "muted"}" data-gender="${label}">
+          ${label}
+        </button>
+      `).join("");
+      panel.innerHTML = `
+        <h1>Choose Your<br />Gender</h1>
+        <p>
+          Pick your trainer first. After that, ${currentRegionConfig().professor} will bring you
+          into the lab so you can click the Pokemon you want from the table.
+        </p>
+        <div class="choice-grid" style="margin-top:14px;">
+          <div class="choice-label">Save Account</div>
+          <input id="account-email" type="email" placeholder="Email" value="${state.authEmailDraft}" style="width:min(100%,280px);padding:12px 14px;border-radius:14px;border:1px solid rgba(17,49,76,0.14);font:600 15px Trebuchet MS;" />
+          <input id="account-password" type="password" placeholder="Password" value="${state.authPasswordDraft}" style="width:min(100%,280px);padding:12px 14px;border-radius:14px;border:1px solid rgba(17,49,76,0.14);font:600 15px Trebuchet MS;" />
+          <button class="ui-button alt" data-action="account-signin">Create / Sign In</button>
+          <button class="ui-button muted" data-action="account-load" ${state.accountEmail ? "" : "disabled"}>Load Progress</button>
+        </div>
+        <p style="margin-top:10px;font-size:14px;color:#24415e;">
+          ${state.accountStatusMessage}<br />This account saves to the game server when you run the server version.
+        </p>
+        <div class="choice-grid">
+          <div class="choice-label">Choose Gender</div>
+          ${genderButtons}
+        </div>
+        <div class="pill-row">
+          <div class="pill">Stage 1: choose your trainer</div>
+          <div class="pill">Stage 2: click a ${currentRegionConfig().name} starter in the lab</div>
+          <div class="pill">Professor Vibes still takes this way too seriously</div>
+          ${state.isMobile ? '<div class="pill">Touch controls are enabled below</div>' : '<div class="pill">Keyboard still works on desktop</div>'}
+        </div>
+        <button class="ui-button" data-action="continue-to-lab" ${state.gender ? "" : "disabled"}>
+          ${state.gender ? `Enter ${currentRegionConfig().professor}'s Lab` : "Pick A Gender First"}
+        </button>
+      `;
+      overlay.style.display = "grid";
+    }
+
+    function renderMobileIntroPanel() {
+      panel.innerHTML = `
+        <h1>Mobile Mode<br />Detected</h1>
+        <p>
+          Touch controls are enabled for movement, actions, and battle moves.
+          Continue to configure your trainer, then start the run with buttons.
+        </p>
+        <div class="pill-row">
+          <div class="pill">On-screen D-pad for movement</div>
+          <div class="pill">Touch buttons for Go, Catch, Dex, and Move 1 / 2</div>
+          <div class="pill">Rotate to landscape if you want a wider view</div>
+        </div>
+        <button class="ui-button" data-action="mobile-continue">Continue</button>
+      `;
+      overlay.style.display = "grid";
+    }
+
+    function hideOverlay() {
+      overlay.style.display = "none";
+    }
+
+    async function fetchJson(url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch ${url}`);
+      }
+      return response.json();
+    }
+
+    async function primeNationalDex() {
+      try {
+        const list = await fetchJson(`https://pokeapi.co/api/v2/pokemon-species?limit=${NATIONAL_DEX_LIMIT}`);
+        state.nationalNames = list.results.map((entry) => entry.name);
+        state.nationalDexCount = list.count;
+        state.loadStatus = "ready";
+      } catch (error) {
+        state.loadStatus = "fallback";
+      }
+      updateHud();
+    }
+
+    async function getPokemonData(name) {
+      const key = name.toLowerCase();
+      if (state.cache.has(key)) return state.cache.get(key);
+
+      if (fallbackRoster[key] && state.loadStatus !== "ready") {
+        const fallback = { key, ...fallbackRoster[key], sprite: null };
+        state.cache.set(key, fallback);
+        state.dexEntries.set(key, fallback);
+        return fallback;
+      }
+
+      try {
+        const [pokemon, species] = await Promise.all([
+          fetchJson(`https://pokeapi.co/api/v2/pokemon/${key}`),
+          fetchJson(`https://pokeapi.co/api/v2/pokemon-species/${key}`)
+        ]);
+
+        const entry = {
+          key,
+          name: prettifyName(species.name),
+          types: pokemon.types.map((item) => item.type.name),
+          rarity: species.is_mythical ? "Mythical" : species.is_legendary ? "Legendary" : species.capture_rate <= 45 ? "Rare" : "Common",
+          color: typeColor(pokemon.types[0]?.type.name),
+          captureRate: species.capture_rate,
+          isLegendary: species.is_legendary,
+          isMythical: species.is_mythical,
+          sprite: pokemon.sprites?.front_default || null,
+          evolutionChainUrl: species.evolution_chain?.url || null,
+          evolvesFrom: species.evolves_from_species?.name || null
+        };
+
+        state.cache.set(key, entry);
+        state.dexEntries.set(key, entry);
+        return entry;
+      } catch (error) {
+        const fallback = fallbackRoster[key] || {
+          key,
+          name: prettifyName(key),
+          types: ["normal"],
+          rarity: legendaryPool.includes(key) ? "Legendary" : "Common",
+          color: typeColor("normal"),
+          captureRate: 120,
+          isLegendary: legendaryPool.includes(key),
+          isMythical: false,
+          sprite: null,
+          evolutionChainUrl: null,
+          evolvesFrom: null
+        };
+        state.cache.set(key, fallback);
+        state.dexEntries.set(key, fallback);
+        return fallback;
+      }
+    }
+
+    function getCityAt(x, y) {
+      return cityTemplates.find((city) => distance({ x, y }, city) < 200) || null;
+    }
+
+    function activeParty() {
+      state.activeTeamIds = state.activeTeamIds.filter((id) => state.party.some((mon) => mon.id === id));
+      if (!state.activeTeamIds.length && state.party.length) {
+        state.activeTeamIds = state.party.slice(0, PARTY_LIMIT).map((mon) => mon.id);
+      }
+      return state.activeTeamIds
+        .map((id) => state.party.find((mon) => mon.id === id))
+        .filter(Boolean);
+    }
+
+    function openTeamSelectPanel(context) {
+      state.teamSelectContext = context;
+      state.selectedTeamIds = (state.activeTeamIds.length ? state.activeTeamIds : state.party.slice(0, PARTY_LIMIT).map((mon) => mon.id)).slice(0, PARTY_LIMIT);
+      renderTeamSelectPanel();
+      overlay.style.display = "grid";
+    }
+
+    function renderTeamSelectPanel() {
+      const buttons = state.party.map((mon) => {
+        const active = state.selectedTeamIds.includes(mon.id);
+        return `
+          <button class="ui-button ${active ? "active" : "muted"}" data-team-mon="${mon.id}">
+            ${mon.name} Lv.${mon.level}<br />${active ? "Active Battle Team" : "Reserve"}
+          </button>
+        `;
+      }).join("");
+      const title = state.teamSelectContext?.kind === "league" ? "Choose Your League Six" : state.teamSelectContext?.kind === "gym" ? "Choose Your Gym Team" : "Manage Active Team";
+      panel.innerHTML = `
+        <h1>${title}</h1>
+        <p>Select up to 6 Pokemon for official trainer battles. Reserve Pokemon stay with you but do not enter the match.</p>
+        <div class="pill-row">
+          <div class="pill">${state.selectedTeamIds.length} / ${PARTY_LIMIT} selected</div>
+        </div>
+        <div class="choice-grid">${buttons}</div>
+        <div class="pill-row">
+          <button class="ui-button alt" data-action="confirm-team-select" ${state.selectedTeamIds.length ? "" : "disabled"}>Confirm Team</button>
+          <button class="ui-button muted" data-action="cancel-team-select">Cancel</button>
+        </div>
+      `;
+    }
+
+    function toggleTeamSelection(monId) {
+      const id = Number(monId);
+      if (state.selectedTeamIds.includes(id)) {
+        state.selectedTeamIds = state.selectedTeamIds.filter((entry) => entry !== id);
+      } else if (state.selectedTeamIds.length < PARTY_LIMIT) {
+        state.selectedTeamIds.push(id);
+      } else {
+        state.message = `Only ${PARTY_LIMIT} Pokemon can enter official battles at once.`;
+        updateHud();
+      }
+      renderTeamSelectPanel();
+    }
+
+    function updateCurrentCity() {
+      const city = getCityAt(state.player.x, state.player.y);
+      state.currentCity = city ? `${currentRegionConfig().name} - ${city.name}` : `${currentRegionConfig().name} Route Network`;
+    }
+
+    function assignSpecialWorldRewards() {
+      state.houses = cityHouseTemplates.map((house) => ({ ...house, cleared: false, rewardClaimed: false }));
+      state.landmarks = landmarkTemplates.map((place) => ({ ...place, cleared: false }));
+      const housePool = state.houses.filter((house) => !house.battleTeam && !house.reward);
+      const pickaxeHouse = housePool[Math.floor(Math.random() * housePool.length)];
+      if (pickaxeHouse) {
+        pickaxeHouse.pickaxeGift = true;
+        pickaxeHouse.line = "I keep old mining gear around for travelers who look brave enough to dig.";
+      }
+    }
+
+    function getSpriteSource(mon) {
+      if (!mon) return null;
+      if (mon.isMega && megaForms[mon.key]?.sprite) {
+        return megaForms[mon.key].sprite;
+      }
+      return mon?.data?.sprite || null;
+    }
+
+    function getSpriteImage(mon) {
+      const src = getSpriteSource(mon);
+      if (!src) return null;
+      if (state.spriteCache.has(src)) {
+        return state.spriteCache.get(src);
+      }
+      const img = new Image();
+      img.src = src;
+      state.spriteCache.set(src, img);
+      return img;
+    }
+
+    async function getNextEvolutionName(data) {
+      if (!data.evolutionChainUrl) {
+        return data.evolutionHint || null;
+      }
+      if (state.evolutionCache.has(data.key)) {
+        return state.evolutionCache.get(data.key);
+      }
+      try {
+        const chain = await fetchJson(data.evolutionChainUrl);
+        const next = findNextInChain(chain.chain, data.key);
+        state.evolutionCache.set(data.key, next);
+        return next;
+      } catch (error) {
+        const fallback = fallbackRoster[data.key]?.evolutionHint || null;
+        state.evolutionCache.set(data.key, fallback);
+        return fallback;
+      }
+    }
+
+    function findNextInChain(node, target) {
+      if (!node) return null;
+      if (node.species.name === target) {
+        return node.evolves_to?.[0]?.species?.name || null;
+      }
+      for (const child of node.evolves_to || []) {
+        const found = findNextInChain(child, target);
+        if (found !== null) return found;
+      }
+      return null;
+    }
+
+    function buildMovesForSpecies(data) {
+      const override = speciesMoveSets[data?.key];
+      if (override) {
+        return override.map((move) => ({ ...move }));
+      }
+      const types = data?.types || ["normal"];
+      const primary = moveLibrary[types?.[0]] || moveLibrary.normal;
+      const secondary = moveLibrary[types?.[1]] || primary;
+      const fillerPool = [
+        ...(primary || []),
+        ...(secondary || []),
+        ...(moveLibrary.normal || []),
+        ...(moveLibrary.fighting || []),
+        ...(moveLibrary.psychic || [])
+      ];
+      const unique = [];
+      const used = new Set();
+      [primary[0], primary[1], secondary[0], secondary[1], ...fillerPool].forEach((move) => {
+        if (!move || used.has(move.name) || unique.length >= 5) return;
+        used.add(move.name);
+        unique.push({ ...move });
+      });
+      while (unique.length < 5) {
+        unique.push({ ...moveLibrary.normal[0] });
+      }
+      return unique;
+    }
+
+    async function createMon(name, level) {
+      const data = await getPokemonData(name);
+      const bossLevelBoost = data.isMythical ? 7 : data.isLegendary ? 5 : 0;
+      const finalLevel = level + bossLevelBoost;
+      const hpBoost = data.isMythical ? 64 : data.isLegendary ? 44 : 0;
+      const damageBoost = data.isMythical ? 12 : data.isLegendary ? 8 : 0;
+      return {
+        id: Date.now() + Math.floor(Math.random() * 1000000),
+        key: data.key,
+        name: data.name,
+        level: finalLevel,
+        xp: 0,
+        status: null,
+        types: data.types,
+        rarity: data.rarity,
+        hp: 34 + finalLevel * 11 + hpBoost,
+        maxHp: 34 + finalLevel * 11 + hpBoost,
+        moves: buildMovesForSpecies(data),
+        data,
+        battlePowerBoost: damageBoost
+      };
+    }
+
+    async function confirmTeamSelection() {
+      if (!state.selectedTeamIds.length) return;
+      state.activeTeamIds = state.selectedTeamIds.slice(0, PARTY_LIMIT);
+      const context = state.teamSelectContext;
+      state.teamSelectContext = null;
+      state.selectedTeamIds = [];
+      hideOverlay();
+      if (!context || context.kind === "manual") {
+        state.message = "Active battle team updated.";
+        updateHud();
+        return;
+      }
+      if (context.kind === "gym") {
+        await startGymBattle(context.gym);
+      } else if (context.kind === "league") {
+        await startLeagueBattle();
+      }
+    }
+
+    function beginRegionJourney(regionKey) {
+      if (!regionConfigs[regionKey]) return;
+      state.currentRegion = regionKey;
+      if (!state.unlockedRegions.includes(regionKey)) {
+        state.unlockedRegions.push(regionKey);
+      }
+      state.mode = "start";
+      state.view = "field";
+      state.starterChoice = null;
+      state.party = [];
+      state.activeTeamIds = [];
+      state.seen = new Set();
+      state.caught = new Set();
+      state.items = { potions: 0, masterBalls: 0, megaStones: [], certifiedMegaStones: [], hasPickaxe: false };
+      state.friends = [];
+      state.gyms = gymTemplates.map((gym) => ({ ...gym, defeated: false }));
+      assignSpecialWorldRewards();
+      state.player = { x: 0, y: 0, speed: 210, bob: 0 };
+      state.currentCity = currentRegionConfig().town;
+      state.leagueRound = 0;
+      state.openingScene = "lab";
+      state.trainerName = currentTrainerProfile().name;
+      state.message = `${currentRegionConfig().professor} welcomes you to ${currentRegionConfig().name}. Click your new starter in the lab.`;
+      hideOverlay();
+      updateHud();
+    }
+
+    async function resetGame() {
+      const starterKey = state.starterChoice || "pikachu";
+      const region = currentRegionConfig();
+      hideOverlay();
+      state.mode = "playing";
+      state.view = "field";
+      state.openingScene = "world";
+      state.leagueRound = 0;
+      state.time = 0;
+      state.player.x = 0;
+      state.player.y = 0;
+      state.player.bob = 0;
+      state.currentCity = region.town;
+      state.trainerName = currentTrainerProfile().name;
+      state.message = `Starting your run with ${prettifyName(starterKey)}...`;
+      updateHud();
+      state.party = [await createMon(starterKey, 5)];
+      state.activeTeamIds = state.party.slice(0, PARTY_LIMIT).map((mon) => mon.id);
+      state.seen = new Set([starterKey]);
+      state.caught = new Set([starterKey]);
+      state.encounter = null;
+      state.showDex = false;
+      state.showLeaveMenu = false;
+      state.showSwitchMenu = false;
+      state.dexPage = 0;
+      state.activeBattleMonIndex = 0;
+      state.battleFlash = 0;
+      state.battleEffect = null;
+      state.pendingAction = false;
+      state.gyms = gymTemplates.map((gym) => ({ ...gym, defeated: false }));
+      assignSpecialWorldRewards();
+      state.friends = [];
+      state.items = { potions: 0, masterBalls: 0, megaStones: [], certifiedMegaStones: [], hasPickaxe: false };
+      state.message = `${region.professor} handed you ${prettifyName(starterKey)} and sent you into ${region.name} with unreasonable confidence.`;
+      updateHud();
+    }
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: WORLD_CENTER_X + (wx - state.player.x),
+        y: WORLD_CENTER_Y + (wy - state.player.y)
+      };
+    }
+
+    function distance(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    async function chooseWildSpecies() {
+      const roll = Math.random();
+      if (roll < 0.02) {
+        return legendaryPool[Math.floor(Math.random() * legendaryPool.length)];
+      }
+      const names = state.nationalNames;
+      let picked = names[Math.floor(Math.random() * names.length)];
+      let safety = 0;
+      while (legendaryPool.includes(picked) && safety < 20) {
+        picked = names[Math.floor(Math.random() * names.length)];
+        safety += 1;
+      }
+      return picked;
+    }
+
+    async function startWildEncounter(forceTrainer = false) {
+      if (state.pendingAction || state.view !== "field") return;
+      if (forceTrainer) {
+        await startRouteTrainerEncounter();
+        return;
+      }
+      state.pendingAction = true;
+      const name = await chooseWildSpecies();
+      const level = Math.max(2, 2 + gymBadges() + Math.floor(Math.random() * 6));
+      const mon = await createMon(name, level);
+      state.seen.add(mon.key);
+      state.message = `Wild ${mon.name} appeared. Rarity: ${mon.rarity}.`;
+      state.encounter = {
+        kind: "wild",
+        title: `Wild ${mon.name}`,
+        trainerName: null,
+        team: [mon],
+        index: 0,
+        badgeReward: false
+      };
+      state.view = "battle";
+      state.pendingAction = false;
+      updateHud();
+    }
+
+    async function buildTeam(names, baseLevel) {
+      const team = [];
+      for (let i = 0; i < names.length; i++) {
+        team.push(await createMon(names[i], baseLevel + i));
+      }
+      return team;
+    }
+
+    async function startGymBattle(gym) {
+      if (state.pendingAction) return;
+      state.pendingAction = true;
+      state.message = `Entering ${gym.name}. ${gym.leader} only respects ${prettifyName(gym.type)} types and dramatic entrances.`;
+      updateHud();
+      const team = await buildTeam(gym.team, 6 + gymBadges() * 2);
+      team.forEach((mon) => state.seen.add(mon.key));
+      state.encounter = {
+        kind: "gym",
+        title: gym.name,
+        trainerName: gym.leader,
+        team,
+        index: 0,
+        badgeReward: gym.id
+      };
+      state.view = "battle";
+      state.activeBattleMonIndex = 0;
+      state.showSwitchMenu = false;
+      state.pendingAction = false;
+      updateHud();
+    }
+
+    async function startLeagueBattle() {
+      if (state.pendingAction) return;
+      const region = currentRegionConfig();
+      const round = region.league[state.leagueRound] || region.league[0];
+      state.pendingAction = true;
+      state.message = `${region.name} League round ${state.leagueRound + 1} begins. ${round.leader} is waiting.`;
+      updateHud();
+      const team = await buildTeam(round.team, 16 + state.leagueRound * 2);
+      team.forEach((mon) => state.seen.add(mon.key));
+      state.encounter = {
+        kind: "league",
+        title: `${region.name} League`,
+        trainerName: round.leader,
+        team,
+        index: 0,
+        badgeReward: false
+      };
+      state.view = "battle";
+      state.activeBattleMonIndex = 0;
+      state.showSwitchMenu = false;
+      state.pendingAction = false;
+      updateHud();
+    }
+
+    async function startHouseBattle(house) {
+      if (state.pendingAction) return;
+      state.pendingAction = true;
+      state.message = `${house.npcName} steps out from a house in ${house.city}. ${house.line}`;
+      updateHud();
+      const team = await buildTeam(house.battleTeam || ["eevee"], 5 + gymBadges() * 2);
+      team.forEach((mon) => state.seen.add(mon.key));
+      state.encounter = {
+        kind: "npc",
+        title: `${house.city} House Battle`,
+        trainerName: house.npcName,
+        team,
+        index: 0,
+        badgeReward: false,
+        houseId: house.id,
+        reward: house.reward || null
+      };
+      state.view = "battle";
+      state.activeBattleMonIndex = 0;
+      state.showSwitchMenu = false;
+      state.pendingAction = false;
+      updateHud();
+    }
+
+    async function startRouteTrainerEncounter() {
+      if (state.pendingAction || state.view !== "field") return;
+      state.pendingAction = true;
+      const candidate = routeTrainerPool[Math.floor(Math.random() * routeTrainerPool.length)];
+      if (candidate.style === "friend" && state.friends.length < 3) {
+        const partnerMon = await createMon(candidate.partner, 6 + gymBadges());
+        state.seen.add(partnerMon.key);
+        if (Math.random() < 0.58) {
+          state.encounter = {
+            kind: "routeFriend",
+            title: "Friendly Match",
+            trainerName: candidate.trainerName,
+            team: [partnerMon],
+            index: 0,
+            badgeReward: false,
+            friendCandidate: { name: candidate.trainerName, partner: partnerMon.key }
+          };
+          state.view = "battle";
+          state.activeBattleMonIndex = 0;
+          state.showSwitchMenu = false;
+          state.pendingAction = false;
+          state.message = `${candidate.trainerName} spots you and asks for a quick battle before walking together.`;
+          notify(`${candidate.trainerName} invited you to a Pokemon battle`, "info");
+          updateHud();
+          return;
+        }
+        state.friends.push({ name: candidate.trainerName, partner: partnerMon.key });
+        state.message = `You watched ${candidate.trainerName} finish a fierce gym practice battle with ${partnerMon.name}. ${candidate.trainerName} asks to travel with you after the match.`;
+        notify(`${candidate.trainerName} joined your path`, "info");
+        state.pendingAction = false;
+        updateHud();
+        return;
+      }
+      const team = await buildTeam(candidate.team || ["pidgey", "rattata"], 5 + gymBadges() * 2);
+      team.forEach((mon) => state.seen.add(mon.key));
+      state.encounter = {
+        kind: "routeTrainer",
+        title: "Path Battle",
+        trainerName: candidate.trainerName,
+        team,
+        index: 0,
+        badgeReward: false,
+        ally: state.friends[0] || null
+      };
+      state.view = "battle";
+      state.activeBattleMonIndex = 0;
+      state.showSwitchMenu = false;
+      state.pendingAction = false;
+      state.message = `${candidate.trainerName} challenges you to a 2v2 route battle.`;
+      notify(`${candidate.trainerName} invited you to a Pokemon battle`, "info");
+      updateHud();
+    }
+
+    function currentEnemy() {
+      if (!state.encounter) return null;
+      return state.encounter.team[state.encounter.index] || null;
+    }
+
+    function currentPlayerMon() {
+      const team = activeParty();
+      if (!team.length) return null;
+      const current = team[state.activeBattleMonIndex];
+      if (current?.hp > 0) return current;
+      const nextIndex = team.findIndex((mon) => mon.hp > 0);
+      if (nextIndex >= 0) {
+        state.activeBattleMonIndex = nextIndex;
+        return team[nextIndex];
+      }
+      return null;
+    }
+
+    function healParty() {
+      state.party.forEach((mon) => {
+        mon.hp = mon.maxHp;
+        mon.status = null;
+      });
+    }
+
+    function maybeApplyParalysis(move, defender) {
+      if (!move?.paralyzeChance || defender.status === "paralyzed") return false;
+      if (Math.random() < move.paralyzeChance) {
+        defender.status = "paralyzed";
+        return true;
+      }
+      return false;
+    }
+
+    function triggerBattleEffect(move, fromPlayer) {
+      state.battleEffect = {
+        type: move?.type || "normal",
+        name: move?.name || "Tackle",
+        fromPlayer,
+        timer: 0.34
+      };
+    }
+
+    function revertMegaForms() {
+      state.party.forEach((mon) => {
+        if (!mon.isMega || !mon.baseMegaState) return;
+        mon.isMega = false;
+        mon.name = mon.baseMegaState.name;
+        mon.maxHp = mon.baseMegaState.maxHp;
+        mon.hp = Math.min(mon.hp, mon.maxHp);
+        mon.data = { ...(mon.data || {}), ...mon.baseMegaState.data };
+        mon.baseMegaState = null;
+      });
+    }
+
+    async function maybeMegaEvolveCurrent() {
+      const player = currentPlayerMon();
+      if (!player || player.isMega) return false;
+      const stone = megaStoneMap[player.key];
+      if (!stone || !state.items.certifiedMegaStones.includes(stone)) return false;
+      const form = megaForms[player.key];
+      if (!form) return false;
+      player.baseMegaState = {
+        name: player.name,
+        maxHp: player.maxHp,
+        data: { ...(player.data || {}) }
+      };
+      player.isMega = true;
+      player.name = form.name;
+      player.maxHp += form.boost;
+      player.hp = Math.min(player.maxHp, player.hp + Math.floor(form.boost * 0.5));
+      player.data = { ...(player.data || {}), color: form.color };
+      state.message = `${player.name} mega evolved in a burst of energy.`;
+      updateHud();
+      return true;
+    }
+
+    function losesTurnFromParalysis(mon) {
+      return mon.status === "paralyzed" && Math.random() < 0.25;
+    }
+
+    function effectivenessMultiplier(attackerTypes, defenderTypes) {
+      const advantage = {
+        fire: ["grass", "ice", "bug", "steel"],
+        water: ["fire", "ground", "rock"],
+        grass: ["water", "ground", "rock"],
+        electric: ["water", "flying"],
+        rock: ["fire", "ice", "flying", "bug"],
+        ice: ["grass", "ground", "flying", "dragon"],
+        psychic: ["fighting", "poison"],
+        dragon: ["dragon"],
+        ground: ["electric", "fire", "poison", "rock", "steel"],
+        fighting: ["normal", "rock", "ice", "dark", "steel"]
+      };
+
+      let bonus = 1;
+      for (const at of attackerTypes || []) {
+        for (const dt of defenderTypes || []) {
+          if (advantage[at]?.includes(dt)) {
+            bonus += 0.25;
+          }
+        }
+      }
+      return bonus;
+    }
+
+    async function maybeEvolve(mon) {
+      if (mon.level < 10) return;
+      const nextName = await getNextEvolutionName(mon.data);
+      if (!nextName) return;
+      const threshold = mon.data.evolvesFrom ? 20 : 10;
+      if (mon.level < threshold) return;
+      const nextData = await getPokemonData(nextName);
+      mon.key = nextData.key;
+      mon.name = nextData.name;
+      mon.types = nextData.types;
+      mon.rarity = nextData.rarity;
+      mon.moves = buildMovesForSpecies(nextData);
+      mon.data = nextData;
+      mon.maxHp += 18;
+      mon.hp = mon.maxHp;
+      state.seen.add(mon.key);
+      state.caught.add(mon.key);
+      state.message = `${nextData.name} evolved onto your team with absolutely no chill.`;
+      updateHud();
+    }
+
+    async function grantXp(mon, amount) {
+      mon.xp += amount;
+      while (mon.xp >= mon.level * 18) {
+        mon.xp -= mon.level * 18;
+        mon.level += 1;
+        mon.maxHp += 10;
+        mon.hp = mon.maxHp;
+        state.message = `${mon.name} leveled up to ${mon.level}.`;
+        await maybeEvolve(mon);
+      }
+    }
+
+    async function finishBattleWin() {
+      const encounter = state.encounter;
+      if (!encounter) return;
+      if (encounter.kind === "gym") {
+        const gym = state.gyms.find((item) => item.id === encounter.badgeReward);
+        if (gym) {
+          gym.defeated = true;
+          state.message = `${gym.leader} was defeated. You earned the ${prettifyName(gym.type)} Badge.`;
+          notify("Won", "won");
+        }
+      } else if (encounter.kind === "npc") {
+        const house = state.houses.find((item) => item.id === encounter.houseId);
+        if (house) {
+          house.cleared = true;
+          if (encounter.reward && !house.rewardClaimed) {
+            if (encounter.reward.type === "masterBalls") {
+              state.items.masterBalls += encounter.reward.amount;
+            } else if (encounter.reward.type === "potions") {
+              state.items.potions += encounter.reward.amount;
+            }
+            house.rewardClaimed = true;
+            state.message = `${house.npcName} lost the battle and handed over ${encounter.reward.amount} ${encounter.reward.type}.`;
+          } else {
+            state.message = `${house.npcName} was defeated.`;
+          }
+        }
+      } else if (encounter.kind === "routeFriend") {
+        const friend = encounter.friendCandidate;
+        if (friend && state.friends.length < 3 && !state.friends.some((item) => item.name === friend.name)) {
+          state.friends.push(friend);
+        }
+        state.message = `${encounter.trainerName} enjoyed the battle and decides to travel with you. You now have ${state.friends.length} friend${state.friends.length === 1 ? "" : "s"} on the road.`;
+        notify("Won", "won");
+      } else if (encounter.kind === "routeTrainer") {
+        state.message = `${encounter.trainerName} lost the route battle and lets you pass.`;
+        notify("Won", "won");
+      } else if (encounter.kind === "league") {
+        const rounds = currentRegionConfig().league;
+        if (state.leagueRound < rounds.length - 1) {
+          state.leagueRound += 1;
+          revertMegaForms();
+          state.view = "field";
+          state.encounter = null;
+          healParty();
+          state.pendingAction = false;
+          state.message = `League round ${state.leagueRound} cleared. One more door opens.`;
+          updateHud();
+          await startLeagueBattle();
+          return;
+        }
+
+        state.message = `You defeated all 4 rounds of the ${currentRegionConfig().name} League.`;
+        notify("Won", "won");
+        revertMegaForms();
+        state.view = "field";
+        state.encounter = null;
+        healParty();
+        updateHud();
+        const unlocked = nextRegionKey();
+        if (unlocked && !state.unlockedRegions.includes(unlocked)) {
+          state.unlockedRegions.push(unlocked);
+          showRegionTravelOverlay(unlocked);
+          state.mode = "gameover";
+          return;
+        }
+        showOverlay("Champion!", "You cleared every League round available. Your trainer walk now legally counts as a victory strut.", "Start A Fresh Run");
+        state.mode = "gameover";
+        return;
+      } else {
+        state.message = "Wild battle won. You look extremely competent from this angle.";
+        notify("Won", "won");
+      }
+
+      revertMegaForms();
+      state.view = "field";
+      state.encounter = null;
+      state.pendingAction = false;
+      healParty();
+      updateHud();
+    }
+
+    function handlePlayerFaint(player) {
+      if (player.hp > 0) return false;
+      const team = activeParty();
+      const nextIndex = team.findIndex((mon) => mon.hp > 0);
+      if (nextIndex < 0) {
+        revertMegaForms();
+        healParty();
+        state.view = "field";
+        state.encounter = null;
+        state.pendingAction = false;
+        state.message = "Your whole team needed a snack break. Everybody was healed and escorted back outside.";
+        notify("Lost", "lost");
+        updateHud();
+        return true;
+      }
+      state.activeBattleMonIndex = nextIndex;
+      state.message += ` ${player.name} is out, but ${team[nextIndex].name} steps in.`;
+      return false;
+    }
+
+    async function battleTurn(moveIndex = 0) {
+      if (state.showSwitchMenu) return;
+      const enemy = currentEnemy();
+      const player = currentPlayerMon();
+      if (!enemy || !player) return;
+
+      const playerMove = player.moves?.[moveIndex] || player.moves?.[0] || { name: "Tackle", power: 12, type: player.types?.[0] || "normal" };
+      const enemyMove = enemy.moves?.[Math.floor(Math.random() * Math.min(2, enemy.moves?.length || 1))] || { name: "Tackle", power: 12, type: enemy.types?.[0] || "normal" };
+
+      if (losesTurnFromParalysis(player)) {
+        state.message = `${player.name} is paralyzed and couldn't move.`;
+        if (!losesTurnFromParalysis(enemy)) {
+          const enemyPower = Math.floor((enemyMove.power + enemy.level * 1.7 + (enemy.battlePowerBoost || 0) + Math.random() * 7) * effectivenessMultiplier([enemyMove.type], player.types));
+          player.hp = Math.max(0, player.hp - enemyPower);
+          state.message += ` ${enemy.name} used ${enemyMove.name} for ${enemyPower}.`;
+          if (handlePlayerFaint(player)) {
+            return;
+          }
+        } else {
+          state.message += ` ${enemy.name} is paralyzed too, so both sides just stared dramatically.`;
+        }
+        updateHud();
+        return;
+      }
+
+      const playerPower = Math.floor((playerMove.power + player.level * 2 + Math.random() * 8) * effectivenessMultiplier([playerMove.type], enemy.types));
+
+      enemy.hp = Math.max(0, enemy.hp - playerPower);
+      state.battleFlash = 0.2;
+      triggerBattleEffect(playerMove, true);
+      const enemyParalyzed = maybeApplyParalysis(playerMove, enemy);
+
+      if (state.encounter?.ally && enemy.hp > 0) {
+        const allyStrike = 10 + gymBadges() * 3 + Math.floor(Math.random() * 7);
+        enemy.hp = Math.max(0, enemy.hp - allyStrike);
+        state.message = `${state.encounter.ally.name}'s partner joins in for ${allyStrike}.`;
+      }
+
+      if (enemy.hp <= 0) {
+        await grantXp(player, 12 + enemy.level * 6);
+        state.message = `${player.name} used ${playerMove.name} for ${playerPower}. ${enemy.name} fainted.`;
+        state.encounter.index += 1;
+        if (state.encounter.index >= state.encounter.team.length) {
+          await finishBattleWin();
+        } else {
+          const next = currentEnemy();
+          state.message += ` ${state.encounter.trainerName || "The wild"} sends out ${next.name}.`;
+        }
+        updateHud();
+        return;
+      }
+
+      if (losesTurnFromParalysis(enemy)) {
+        state.message = `${player.name} used ${playerMove.name} for ${playerPower}.`;
+        if (enemyParalyzed) {
+          state.message += ` ${enemy.name} was paralyzed.`;
+        }
+        state.message += ` ${enemy.name} is paralyzed and couldn't move.`;
+        updateHud();
+        return;
+      }
+
+      const enemyPower = Math.floor((enemyMove.power + enemy.level * 1.7 + (enemy.battlePowerBoost || 0) + Math.random() * 7) * effectivenessMultiplier([enemyMove.type], player.types));
+      player.hp = Math.max(0, player.hp - enemyPower);
+      triggerBattleEffect(enemyMove, false);
+      state.message = `${player.name} used ${playerMove.name} for ${playerPower}.`;
+      if (enemyParalyzed) {
+        state.message += ` ${enemy.name} was paralyzed.`;
+      }
+      state.message += ` ${enemy.name} used ${enemyMove.name} for ${enemyPower}.`;
+      if (handlePlayerFaint(player)) return;
+
+      updateHud();
+    }
+
+    function tryCatch() {
+      const enemy = currentEnemy();
+      if (!enemy || state.encounter?.kind !== "wild") return;
+
+      const chance = 0.2 + ((enemy.maxHp - enemy.hp) / enemy.maxHp) * 0.55 + (enemy.rarity === "Common" ? 0.12 : 0);
+      if (Math.random() < chance) {
+        const caughtMon = {
+          ...enemy,
+          xp: 0
+        };
+        state.party.push(caughtMon);
+        if (state.activeTeamIds.length < PARTY_LIMIT) {
+          state.activeTeamIds.push(caughtMon.id);
+          state.message = `${enemy.name} was caught and joined your active team.`;
+        } else {
+          state.message = `${enemy.name} was caught and moved to your reserve roster.`;
+        }
+        state.caught.add(enemy.key);
+        notify(`+1 ${enemy.name}`, "catch");
+        revertMegaForms();
+        state.view = "field";
+        state.encounter = null;
+      } else {
+        state.message = `${enemy.name} escaped the ball and judged your technique.`;
+      }
+      updateHud();
+    }
+
+    function nearbyGym() {
+      return state.gyms.find((gym) => !gym.defeated && distance({ x: state.player.x, y: state.player.y }, gym) < 180);
+    }
+
+    function nearLeagueGate() {
+      const league = { x: 0, y: -430 * WORLD_SCALE };
+      return distance({ x: state.player.x, y: state.player.y }, league) < 180;
+    }
+
+    function nearbyHouse() {
+      return state.houses.find((house) => distance({ x: state.player.x, y: state.player.y }, house) < 150) || null;
+    }
+
+    function nearbyLandmark() {
+      return state.landmarks.find((place) => distance({ x: state.player.x, y: state.player.y }, place) < 190) || null;
+    }
+
+    async function interactWithHouse(house) {
+      if (house.pickaxeGift && !house.rewardClaimed) {
+        state.items.hasPickaxe = true;
+        house.rewardClaimed = true;
+        house.cleared = true;
+        openDialogue(house.npcName, `You look like someone who would survive a cave-in. Take this pickaxe and try the Glimmer Mine on the routes.`);
+        state.message = `${house.npcName} gave you a pickaxe for mining Mega Stones.`;
+      } else if (house.reward && !house.rewardClaimed) {
+        if (house.reward.type === "masterBalls") {
+          state.items.masterBalls += house.reward.amount;
+        } else if (house.reward.type === "potions") {
+          state.items.potions += house.reward.amount;
+        }
+        house.rewardClaimed = true;
+        house.cleared = true;
+        openDialogue(house.npcName, `${house.line} I found ${house.reward.amount} ${house.reward.type} for you.`);
+        state.message = `${house.npcName} welcomed you inside and gave you ${house.reward.amount} ${house.reward.type}.`;
+      } else if (house.battleTeam && !house.cleared) {
+        openDialogue(
+          house.npcName,
+          `${house.line} Press B if you want to battle me, or press Enter if you want to leave the house.`,
+          { kind: "houseBattle", houseId: house.id }
+        );
+        house.cleared = "talked";
+      } else if (house.battleTeam && house.cleared === "talked") {
+        openDialogue(
+          house.npcName,
+          `I am still ready. Press B to battle me, or press Enter to leave the house.`,
+          { kind: "houseBattle", houseId: house.id }
+        );
+      } else {
+        openDialogue(house.npcName, house.line || `${house.npcName} waves from the doorway.`);
+        state.message = `${house.npcName} waves from the doorway.`;
+      }
+      updateHud();
+    }
+
+    function inspectMegaStonesAtLab() {
+      const city = getCityAt(state.player.x, state.player.y);
+      if (!city || city.kind !== "town") return false;
+      const unmatched = state.items.megaStones.filter((stone) => !state.items.certifiedMegaStones.includes(stone));
+      const matching = state.party
+        .filter((mon) => megaStoneMap[mon.key] && unmatched.includes(megaStoneMap[mon.key]))
+        .map((mon) => ({ mon, stone: megaStoneMap[mon.key] }));
+      if (!matching.length) {
+        state.message = unmatched.length
+          ? `${currentRegionConfig().professor} checks your stones and says none match your Pokemon yet.`
+          : `${currentRegionConfig().professor} says to bring a mined Mega Stone here once you find one.`;
+      } else {
+        matching.forEach(({ stone }) => {
+          if (!state.items.certifiedMegaStones.includes(stone)) {
+            state.items.certifiedMegaStones.push(stone);
+          }
+        });
+        state.message = `${currentRegionConfig().professor} confirms ${matching.map(({ mon }) => mon.name).join(", ")} can mega evolve in battle with G.`;
+      }
+      updateHud();
+      return true;
+    }
+
+    function interactWithLandmark(place) {
+      if (place.cleared) {
+        state.message = `${place.name} is quiet now. The task there is already complete.`;
+        updateHud();
+        return;
+      }
+      if (place.kind === "mine") {
+        if (!state.items.hasPickaxe) {
+          state.message = `${place.name} is packed with crystal walls. You need to find a pickaxe in a house before you can mine here.`;
+          updateHud();
+          return;
+        }
+        const available = Object.values(megaStoneMap).filter((stone) => !state.items.megaStones.includes(stone));
+        if (!available.length) {
+          place.cleared = true;
+          state.message = `${place.name} has already given up every Mega Stone it had.`;
+          updateHud();
+          return;
+        }
+        const minedStone = available[Math.floor(Math.random() * available.length)];
+        place.cleared = true;
+        state.items.megaStones.push(minedStone);
+        state.message = `${place.name}: you mine out ${prettifyName(minedStone)}. Bring it to ${currentRegionConfig().professor}'s lab to see if it matches one of your Pokemon.`;
+        updateHud();
+        return;
+      }
+      place.cleared = true;
+      if (place.reward?.type === "masterBalls") {
+        state.items.masterBalls += place.reward.amount;
+      } else if (place.reward?.type === "potions") {
+        state.items.potions += place.reward.amount;
+      }
+      state.message = place.reward
+        ? `${place.name}: ${place.task} You help out and receive ${place.reward.amount} ${place.reward.type}.`
+        : `${place.name}: ${place.task} You help out and the locals cheer for you.`;
+      updateHud();
+    }
+
+    function toggleSwitchMenu() {
+      if (state.view !== "battle") return;
+      state.showSwitchMenu = !state.showSwitchMenu;
+      state.message = state.showSwitchMenu ? "Choose which active Pokemon to send out." : "Switch menu closed.";
+      updateHud();
+    }
+
+    function switchBattleMon(index) {
+      const team = activeParty();
+      if (index < 0 || index >= team.length) return;
+      if (team[index].hp <= 0) {
+        state.message = `${team[index].name} cannot battle right now.`;
+      } else {
+        state.activeBattleMonIndex = index;
+        state.message = `${team[index].name}, I choose you.`;
+      }
+      state.showSwitchMenu = false;
+      updateHud();
+    }
+
+    function usePotion() {
+      const player = currentPlayerMon();
+      if (!player || state.items.potions <= 0) {
+        state.message = "No potion use happened.";
+        updateHud();
+        return;
+      }
+      if (player.hp >= player.maxHp) {
+        state.message = `${player.name} is already fully healed.`;
+        updateHud();
+        return;
+      }
+      player.hp = Math.min(player.maxHp, player.hp + 36);
+      state.items.potions -= 1;
+      state.message = `You used a potion on ${player.name}.`;
+      updateHud();
+    }
+
+    function useMasterBall() {
+      const enemy = currentEnemy();
+      if (!enemy || state.encounter?.kind !== "wild" || state.items.masterBalls <= 0) {
+        state.message = "No Master Ball could be used right now.";
+        updateHud();
+        return;
+      }
+      const caughtMon = {
+        ...enemy,
+        xp: 0
+      };
+      state.items.masterBalls -= 1;
+      state.party.push(caughtMon);
+      if (state.activeTeamIds.length < PARTY_LIMIT) {
+        state.activeTeamIds.push(caughtMon.id);
+      }
+      state.caught.add(enemy.key);
+      state.message = `Master Ball activated. ${enemy.name} was caught instantly.`;
+      notify(`+1 ${enemy.name}`, "catch");
+      state.view = "field";
+      state.encounter = null;
+      updateHud();
+    }
+
+    async function useMegaEvolution() {
+      if (state.view !== "battle") return;
+      const success = await maybeMegaEvolveCurrent();
+      if (!success) {
+        state.message = "Mega Evolution is not ready. Search for a matching Mega Stone and have the professor inspect it first.";
+        updateHud();
+      }
+    }
+
+    async function interact() {
+      if (state.mode !== "playing" || state.showDex) return;
+      if (state.dialogue) {
+        closeDialogue();
+        return;
+      }
+      if (state.view === "battle") {
+        if (state.encounter?.kind === "wild") {
+          revertMegaForms();
+          state.view = "field";
+          state.encounter = null;
+          state.pendingAction = false;
+          state.message = "You slipped away from the wild battle and looked very cool doing it.";
+        } else {
+          state.message = "You cannot leave an official trainer battle. Switch Pokemon if you need a new plan.";
+        }
+        updateHud();
+        return;
+      }
+      const house = nearbyHouse();
+      if (house) {
+        await interactWithHouse(house);
+        return;
+      }
+      const landmark = nearbyLandmark();
+      if (landmark) {
+        interactWithLandmark(landmark);
+        return;
+      }
+      if (inspectMegaStonesAtLab()) {
+        return;
+      }
+      const gym = nearbyGym();
+      if (gym) {
+        openTeamSelectPanel({ kind: "gym", gym });
+        return;
+      }
+      if (leagueUnlocked() && nearLeagueGate()) {
+        openTeamSelectPanel({ kind: "league" });
+        return;
+      }
+      await startWildEncounter();
+    }
+
+    function toggleDex() {
+      state.showDex = !state.showDex;
+      if (state.showDex) {
+        state.showLeaveMenu = false;
+      }
+      state.message = state.showDex
+        ? "Pokedex open."
+        : "Pokedex closed. Back to aggressive wandering.";
+      updateHud();
+    }
+
+    function toggleLeaveMenu() {
+      state.showLeaveMenu = !state.showLeaveMenu;
+      if (state.showLeaveMenu) {
+        state.showDex = false;
+        state.message = "Press 1-6 to move someone out of the active battle team.";
+      } else {
+        state.message = "Leave-behind menu closed. Your team remains together.";
+      }
+      updateHud();
+    }
+
+    function leaveBehindPokemon(index) {
+      if (!state.showLeaveMenu) return;
+      const team = activeParty();
+      if (index < 0 || index >= team.length) return;
+      if (team.length <= 1) {
+        state.message = "You need at least one Pokemon in the active battle team.";
+        updateHud();
+        return;
+      }
+      const removed = team[index];
+      state.activeTeamIds = state.activeTeamIds.filter((id) => id !== removed.id);
+      state.showLeaveMenu = false;
+      state.message = `${removed.name} was moved out of the active team. Use team select to promote someone from reserve.`;
+      updateHud();
+    }
+
+    function changeDexPage(delta) {
+      const entries = Array.from(state.dexEntries.values()).sort((a, b) => a.name.localeCompare(b.name));
+      const pages = Math.max(1, Math.ceil(entries.length / 8));
+      state.dexPage = (state.dexPage + delta + pages) % pages;
+    }
+
+    function update(dt) {
+      state.time += dt;
+      state.player.bob += dt * 8;
+      state.seasonVisual = getSeasonVisuals(state.time);
+      state.season = state.seasonVisual.season;
+      if (state.mode === "playing" && state.accountAuthenticated && state.time - state.lastAutoSave > 6) {
+        saveAccountProgress().catch(() => {
+          state.accountStatusMessage = "Autosave could not reach the account server.";
+        });
+      }
+      state.battleFlash = Math.max(0, state.battleFlash - dt);
+      if (state.battleEffect) {
+        state.battleEffect.timer -= dt;
+        if (state.battleEffect.timer <= 0) {
+          state.battleEffect = null;
+        }
+      }
+      if (state.notification) {
+        state.notification.timer -= dt;
+        if (state.notification.timer <= 0) {
+          state.notification = null;
+        }
+      }
+
+      state.clouds.forEach((cloud) => {
+        cloud.x -= cloud.speed * dt;
+        if (cloud.x < -80) cloud.x = W + 80;
+      });
+
+      if (state.mode !== "playing" || state.showDex || state.showLeaveMenu || state.showSwitchMenu || state.dialogue) return;
+
+      if (state.view === "field") {
+        let moving = false;
+        if (keys.has("ArrowLeft") || keys.has("a") || keys.has("A")) {
+          state.player.x -= state.player.speed * dt;
+          moving = true;
+        }
+        if (keys.has("ArrowRight") || keys.has("d") || keys.has("D")) {
+          state.player.x += state.player.speed * dt;
+          moving = true;
+        }
+        if (keys.has("ArrowUp") || keys.has("w") || keys.has("W")) {
+          state.player.y -= state.player.speed * dt;
+          moving = true;
+        }
+        if (keys.has("ArrowDown") || keys.has("s") || keys.has("S")) {
+          state.player.y += state.player.speed * dt;
+          moving = true;
+        }
+
+        state.player.x = Math.max(-18000, Math.min(18000, state.player.x));
+        state.player.y = Math.max(-14000, Math.min(14000, state.player.y));
+
+      if (moving && Math.random() < dt * 0.28) {
+          startWildEncounter(Math.random() < 0.18);
+        }
+        updateCurrentCity();
+      }
+    }
+
+    function drawBackground() {
+      const chosen = state.seasonVisual || getSeasonVisuals(state.time);
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, chosen.sky[0]);
+      sky.addColorStop(0.58, chosen.sky[1]);
+      sky.addColorStop(1, chosen.sky[2]);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      drawTopdownGround(chosen);
+      drawRoute();
+      drawCities();
+      drawHouses();
+      drawLandmarks();
+      drawGyms();
+      drawLeagueGate();
+      drawTrainer();
+      drawSeasonEffects(chosen);
+    }
+
+    function drawTopdownGround(visual) {
+      const field = ctx.createLinearGradient(0, 0, W, H);
+      field.addColorStop(0, mixColor(visual.sky[1], "#b2df83", 0.45));
+      field.addColorStop(1, mixColor(visual.sky[2], "#5aa14c", 0.4));
+      ctx.fillStyle = field;
+      ctx.fillRect(0, 0, W, H);
+
+      for (let i = 0; i < 18; i++) {
+        const x = (i * 143 + 40) % (W + 180) - 90;
+        const y = 70 + ((i * 89) % (H - 120));
+        const tint = i % 2 ? "#9fcd67" : "#83bb57";
+        ctx.fillStyle = mixColor(tint, visual.route, 0.18);
+        ellipse(x, y, 90 + (i % 4) * 18, 42 + (i % 3) * 12);
+      }
+    }
+
+    function drawRoute() {
+      const visual = state.seasonVisual || getSeasonVisuals(state.time);
+      ctx.fillStyle = mixColor(visual.route, "#7ebd57", visual.season === "winter" ? 0.65 : 0.18);
+      ctx.fillRect(0, 0, W, H);
+
+      for (let i = -8; i <= 8; i++) {
+        for (let j = -5; j <= 5; j++) {
+          const s = worldToScreen(i * 160, j * 120);
+          drawGrassPatch(s.x - 40, s.y + 90, 0.9 + ((i + j + 10) % 3) * 0.14);
+        }
+      }
+
+      routeBranches.forEach((branch) => {
+        const points = branch.map((point) => worldToScreen(point.x, point.y));
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y + 110);
+        for (let i = 1; i < points.length; i++) {
+          const prev = points[i - 1];
+          const curr = points[i];
+          ctx.quadraticCurveTo(prev.x, prev.y + 30, curr.x, curr.y + 110);
+        }
+        ctx.lineWidth = 76;
+        ctx.strokeStyle = "#d8be83";
+        ctx.stroke();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "rgba(255,255,255,0.24)";
+        ctx.stroke();
+      });
+
+      for (let i = -10; i <= 10; i++) {
+        for (let j = -7; j <= 7; j++) {
+          const s = worldToScreen(i * 210 + (j % 2) * 18, j * 160);
+          if (s.x < -60 || s.x > W + 60 || s.y < 280 || s.y > H + 40) continue;
+          drawTree(s.x, s.y + 24, 0.8 + ((i + j + 30) % 4) * 0.08);
+        }
+      }
+
+      drawRouteSigns();
+    }
+
+    function drawRouteSigns() {
+      routeSignTemplates.forEach((sign) => {
+        const pos = worldToScreen(sign.x, sign.y);
+        if (pos.x < -160 || pos.x > W + 160 || pos.y < 220 || pos.y > H + 120) {
+          return;
+        }
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        ellipse(0, 106, 24, 8);
+        ctx.fillStyle = "#7a5224";
+        roundRect(-7, 54, 14, 52, 6, true, false);
+        roundRect(-86, 6, 172, 62, 12, true, false, "#f7e7b7");
+        roundRect(-78, 14, 156, 46, 10, true, false, "#f3d898");
+        ctx.strokeStyle = "#9f6b31";
+        ctx.lineWidth = 3;
+        roundRect(-86, 6, 172, 62, 12, false, true);
+        ctx.fillStyle = "#6f4f28";
+        ctx.beginPath();
+        ctx.arc(-58, 22, 4, 0, Math.PI * 2);
+        ctx.arc(58, 22, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#17314b";
+        ctx.textAlign = "center";
+        ctx.font = "bold 14px Trebuchet MS";
+        sign.lines.slice(0, 2).forEach((line, index) => {
+          ctx.fillText(line, 0, 28 + index * 18);
+        });
+        ctx.restore();
+      });
+    }
+
+    function drawCities() {
+      cityTemplates.forEach((city) => {
+        const pos = worldToScreen(city.x, city.y);
+        if (pos.x < -180 || pos.x > W + 180 || pos.y < -180 || pos.y > H + 180) {
+          return;
+        }
+        ctx.save();
+        ctx.translate(pos.x, pos.y + 20);
+        ctx.fillStyle = "rgba(0,0,0,0.16)";
+        ellipse(0, 78, 78, 18);
+        const baseColor = city.kind === "town" ? "#dceeff" : city.kind === "league" ? "#ffe59d" : "#f4efe0";
+        roundRect(-86, 10, 172, 70, 24, true, false, baseColor);
+        roundRect(-56, -32, 44, 42, 14, true, false, "#ffffff");
+        roundRect(12, -26, 58, 36, 14, true, false, city.kind === "city" ? "#f7d9c0" : "#d6e7ff");
+        ctx.fillStyle = "#17314b";
+        ctx.font = "bold 16px Trebuchet MS";
+        ctx.textAlign = "center";
+        ctx.fillText(city.name, 0, 104);
+        if (city.kind === "town") {
+          ctx.font = "13px Trebuchet MS";
+          ctx.fillText("Professor Lab", 0, 124);
+        }
+        ctx.restore();
+      });
+    }
+
+    function drawHouses() {
+      state.houses.forEach((house) => {
+        const pos = worldToScreen(house.x, house.y);
+        if (pos.x < -180 || pos.x > W + 180 || pos.y < -180 || pos.y > H + 180) {
+          return;
+        }
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.fillStyle = "rgba(0,0,0,0.16)";
+        ellipse(0, 54, 42, 12);
+        roundRect(-36, 4, 72, 52, 16, true, false, house.cleared ? "#d8f0df" : "#f7efe1");
+        ctx.beginPath();
+        ctx.moveTo(-48, 6);
+        ctx.lineTo(0, -34);
+        ctx.lineTo(48, 6);
+        ctx.closePath();
+        ctx.fillStyle = "#cc7b56";
+        ctx.fill();
+        ctx.fillStyle = "#17314b";
+        ctx.fillRect(-8, 28, 16, 28);
+        ctx.fillStyle = "#fef5d2";
+        ctx.fillRect(-24, 20, 12, 12);
+        ctx.fillRect(12, 20, 12, 12);
+        ctx.restore();
+      });
+    }
+
+    function drawLandmarks() {
+      state.landmarks.forEach((place) => {
+        const pos = worldToScreen(place.x, place.y);
+        if (pos.x < -220 || pos.x > W + 220 || pos.y < -220 || pos.y > H + 220) return;
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        ellipse(0, 88, 70, 16);
+        if (place.kind === "tower") {
+          roundRect(-46, -10, 92, 110, 20, true, false, place.cleared ? "#cfe3da" : "#d8d4e8");
+          roundRect(-22, -48, 44, 44, 12, true, false, "#f8f3df");
+        } else if (place.kind === "castle") {
+          roundRect(-74, 18, 148, 90, 22, true, false, place.cleared ? "#dce8df" : "#d9d9e9");
+          roundRect(-54, -26, 38, 46, 10, true, false, "#f7f2df");
+          roundRect(16, -26, 38, 46, 10, true, false, "#f7f2df");
+        } else {
+          roundRect(-80, 20, 160, 72, 20, true, false, place.cleared ? "#dcefd6" : "#dce8b8");
+        }
+        ctx.fillStyle = "#17314b";
+        ctx.font = "bold 15px Trebuchet MS";
+        ctx.textAlign = "center";
+        ctx.fillText(place.name, 0, 128);
+        ctx.restore();
+      });
+    }
+
+    function drawTree(x, y, scale = 1) {
+      const visual = state.seasonVisual || getSeasonVisuals(state.time);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "#744f2b";
+      ctx.fillRect(-7, 8, 14, 34);
+      const summerFoliage = ["#3c9b48", "#4ab356", "#4fae52"];
+      const autumnFoliage = ["#c96f3d", "#d79446", "#b85028"];
+      const winterFoliage = ["#d7eef9", "#eef7ff", "#c4ddeb"];
+      const seed = Math.abs(Math.sin(x * 0.013 + y * 0.009));
+      let foliage = summerFoliage;
+      if (visual.treeMode === "autumn") {
+        foliage = autumnFoliage;
+      } else if (visual.treeMode === "late-autumn") {
+        foliage = autumnFoliage.map((color) => mixColor(color, "#bda36c", 0.34));
+      } else if (visual.treeMode === "winter-early") {
+        foliage = autumnFoliage.map((color) => mixColor(color, "#f0f6ff", 0.55));
+      } else if (visual.treeMode === "winter") {
+        foliage = winterFoliage;
+      } else if (visual.treeMode === "autumn-fade") {
+        const t = Math.max(0, Math.min(1, visual.autumnProgress - seed * 0.65));
+        foliage = summerFoliage.map((color, index) => mixColor(color, autumnFoliage[index], t));
+      }
+      blob(0, -6, 22, foliage[0]);
+      blob(-14, 2, 18, foliage[1]);
+      blob(14, 4, 16, foliage[2]);
+      ctx.restore();
+    }
+
+    function drawSeasonEffects(visual) {
+      if (visual.weather === "rain" || visual.weather === "sleet") {
+        ctx.save();
+        ctx.strokeStyle = visual.weather === "rain" ? "rgba(186,218,255,0.55)" : "rgba(218,233,255,0.65)";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 48; i++) {
+          const x = (i * 37 + state.time * 210) % (W + 120) - 60;
+          const y = (i * 61 + state.time * 360) % (H + 120) - 60;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 10, y + 22);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (visual.weather === "snow" || visual.weather === "sleet") {
+        ctx.save();
+        ctx.fillStyle = "rgba(255,255,255,0.82)";
+        for (let i = 0; i < 42; i++) {
+          const x = (i * 61 + state.time * 26 + Math.sin(i) * 18) % (W + 80) - 40;
+          const y = (i * 43 + state.time * 52) % (H + 80) - 40;
+          ctx.beginPath();
+          ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (visual.weather === "leaves" || visual.weather === "leaves-light") {
+        ctx.save();
+        const count = visual.weather === "leaves" ? 28 : 12;
+        for (let i = 0; i < count; i++) {
+          const x = (i * 73 + state.time * 78) % (W + 120) - 60;
+          const y = 80 + ((i * 97 + state.time * 44) % (H - 120));
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(Math.sin(state.time * 2 + i) * 0.5);
+          ctx.fillStyle = i % 3 === 0 ? "#d88c3c" : i % 3 === 1 ? "#ba5d2e" : "#dfb34e";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 8, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawHouseInteriorScene() {
+      const wall = ctx.createLinearGradient(0, 0, 0, H);
+      wall.addColorStop(0, "#ffe8f4");
+      wall.addColorStop(0.45, "#fff7d6");
+      wall.addColorStop(1, "#dff5ff");
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#ffd48a";
+      ctx.fillRect(0, 470, W, H - 470);
+      roundRect(120, 110, 220, 240, 20, true, false, "#8a63c7");
+      for (let i = 0; i < 4; i++) {
+        roundRect(148, 136 + i * 52, 164, 34, 10, true, false, i % 2 ? "#ffb26b" : "#6fd0d6");
+      }
+      roundRect(420, 310, 220, 90, 18, true, false, "#f07d7d");
+      roundRect(450, 282, 160, 28, 10, true, false, "#ffd56e");
+      roundRect(760, 130, 180, 180, 18, true, false, "#f6f0e6");
+      roundRect(790, 160, 120, 90, 12, true, false, "#8fd7ff");
+      roundRect(700, 340, 120, 70, 18, true, false, "#8ed89f");
+      roundRect(700, 330, 120, 14, 8, true, false, "#b57a52");
+      if (state.dialogue) {
+        drawTrainerFigure(860, 396, 1.25, false, true);
+        roundRect(80, 500, 620, 140, 22, true, false, "rgba(255,250,242,0.96)");
+        ctx.fillStyle = "#14314d";
+        ctx.font = "bold 24px Trebuchet MS";
+        ctx.textAlign = "left";
+        ctx.fillText(state.dialogue.name, 112, 536);
+        ctx.font = "18px Trebuchet MS";
+        wrapText(state.dialogue.text, 112, 570, 560, 28);
+        ctx.font = "bold 16px Trebuchet MS";
+        ctx.fillStyle = "#c05a39";
+        ctx.fillText(
+          state.dialogue.action?.kind === "houseBattle"
+            ? "Press B to battle or Enter to leave the house"
+            : "Press Enter to leave the house",
+          112,
+          620
+        );
+      }
+    }
+
+    function drawGymBuilding(gym, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      const color = gym.defeated ? "#93d4a2" : typeColor(gym.type);
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ellipse(0, 88, 54, 16);
+      roundRect(-52, 6, 104, 82, 20, true, false, color);
+      roundRect(-24, -34, 48, 44, 14, true, false, "#f7f5ef");
+      ctx.fillStyle = "#17314b";
+      ctx.fillRect(-10, 42, 20, 46);
+      ctx.beginPath();
+      ctx.moveTo(-70, 10);
+      ctx.lineTo(0, -54);
+      ctx.lineTo(70, 10);
+      ctx.closePath();
+      ctx.fillStyle = "#ffefcf";
+      ctx.fill();
+      ctx.fillStyle = "#17314b";
+      ctx.font = "bold 14px Trebuchet MS";
+      ctx.textAlign = "center";
+      ctx.fillText(prettifyName(gym.type), 0, -4);
+      ctx.fillStyle = "#17314b";
+      ctx.font = "bold 16px Trebuchet MS";
+      ctx.fillText(gym.name, 0, 116);
+      ctx.restore();
+    }
+
+    function drawGyms() {
+      state.gyms.forEach((gym) => {
+        const pos = worldToScreen(gym.x, gym.y);
+        if (pos.x < -180 || pos.x > W + 180 || pos.y < -180 || pos.y > H + 180) {
+          return;
+        }
+        drawGymBuilding(gym, pos.x, pos.y);
+      });
+    }
+
+    function drawLeagueGate() {
+      const pos = worldToScreen(0, -430 * WORLD_SCALE);
+      if (pos.x < -180 || pos.x > W + 180 || pos.y < -180 || pos.y > H + 180) {
+        return;
+      }
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ellipse(0, 96, 60, 18);
+      roundRect(-80, 20, 160, 82, 20, true, false, leagueUnlocked() ? "#ffe38e" : "#8d99a7");
+      ctx.fillStyle = "#ffffff";
+      roundRect(-30, -26, 60, 48, 14, true, false);
+      ctx.fillStyle = "#17314b";
+      ctx.font = "bold 17px Trebuchet MS";
+      ctx.textAlign = "center";
+      ctx.fillText("League", 0, 4);
+      ctx.font = "14px Trebuchet MS";
+      ctx.fillText(leagueUnlocked() ? "Open" : "8 badges required", 0, 126);
+      ctx.restore();
+    }
+
+    function drawTrainerFigure(x, y, scale = 1, backView = false, enemy = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ellipse(0, 100, 34, 10);
+      const profile = currentTrainerProfile(enemy);
+      const isMisty = profile.name === "Misty";
+      const isSerena = profile.name === "Serena";
+      const isAsh = profile.name === "Ash Ketchum";
+      const px = (cx, cy, w, h, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(cx * 4 - 24, cy * 4 - 56, w * 4, h * 4);
+      };
+      const skin = "#efe5d8";
+      const dark = "#202433";
+      if (!backView) {
+        px(3, 0, 6, 5, skin);
+        px(2, 5, 8, 1, skin);
+        if (isAsh) {
+          px(2, -1, 8, 2, "#d94949");
+          px(4, -2, 4, 1, "#ffffff");
+          px(1, 1, 2, 1, profile.hair);
+          px(8, 1, 2, 1, profile.hair);
+        } else if (isMisty) {
+          px(2, -1, 8, 2, "#f1d35d");
+          px(1, 0, 1, 6, profile.hair);
+          px(9, 2, 2, 5, profile.hair);
+        } else if (isSerena) {
+          px(1, -1, 10, 2, "#d86f71");
+          px(4, -2, 4, 1, "#202433");
+          px(2, 1, 1, 4, profile.hair);
+          px(9, 1, 1, 4, profile.hair);
+        } else {
+          px(2, -1, 8, 2, "#ffffff");
+          px(1, 1, 2, 1, profile.hair);
+          px(8, 1, 2, 1, profile.hair);
+        }
+        px(4, 2, 1, 1, dark);
+        px(7, 2, 1, 1, dark);
+        px(5, 4, 2, 1, dark);
+      } else {
+        px(3, 0, 6, 5, skin);
+        px(2, -1, 8, 3, profile.hair);
+      }
+
+      px(3, 6, 6, 7, profile.jacket);
+      px(4, 7, 4, 4, profile.shirt);
+      if (isAsh) {
+        px(2, 7, 1, 4, "#2aa04c");
+        px(9, 7, 1, 4, "#2aa04c");
+        px(4, 11, 4, 1, "#2aa04c");
+        px(3, 13, 2, 4, "#6da0d8");
+        px(7, 13, 2, 4, "#6da0d8");
+      } else if (isMisty) {
+        px(3, 10, 6, 2, "#f4d486");
+        px(3, 13, 2, 4, "#3e6bb6");
+        px(7, 13, 2, 4, "#3e6bb6");
+      } else if (isSerena) {
+        px(2, 11, 8, 2, "#1d2530");
+        px(3, 13, 2, 4, "#6b3348");
+        px(7, 13, 2, 4, "#6b3348");
+      } else {
+        px(3, 13, 2, 4, "#5a6470");
+        px(7, 13, 2, 4, "#5a6470");
+      }
+      px(1, 7, 2, 5, skin);
+      px(9, 7, 2, 5, skin);
+      px(3, 17, 2, 2, "#202433");
+      px(7, 17, 2, 2, "#202433");
+      px(9, 10, 2, 2, profile.accent);
+      px(9, 10, 2, 2, profile.accent);
+      px(10, 10, 1, 1, "#ffffff");
+      ctx.restore();
+    }
+
+    function drawTrainer() {
+      drawTrainerFigure(WORLD_CENTER_X, WORLD_CENTER_Y + Math.sin(state.player.bob) * 4, 1, false, false);
+    }
+
+    function drawBattleScene() {
+      const encounter = state.encounter;
+      if (encounter?.kind === "gym") {
+        const gym = state.gyms.find((item) => item.id === encounter.badgeReward);
+        const gymColor = typeColor(gym?.type || "normal");
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, gymColor);
+        bg.addColorStop(1, "#0f2238");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 8; i++) {
+          roundRect(80 + i * 120, 80, 80, 400, 18, true, false, "rgba(255,255,255,0.08)");
+        }
+      } else if (encounter?.kind === "league") {
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, "#ffe6a3");
+        bg.addColorStop(1, "#3a4d7b");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = state.battleFlash > 0 ? "#fff7cc" : "#17314b";
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+
+      const player = currentPlayerMon();
+      const enemy = currentEnemy();
+
+      if (player) {
+        drawTrainerFigure(120, 474, 1.02, true, false);
+      }
+      if (enemy && state.encounter?.kind !== "wild") {
+        drawTrainerFigure(938, 208, 0.95, false, true);
+      }
+      if (state.encounter?.ally) {
+        ctx.fillStyle = "#f6f3ea";
+        ctx.font = "bold 16px Trebuchet MS";
+        ctx.textAlign = "left";
+        ctx.fillText(`Ally: ${state.encounter.ally.name}`, 88, 520);
+      }
+
+      if (player) {
+        drawMonCard(player, 190, 420, 220, true);
+      }
+      if (enemy) {
+        drawMonCard(enemy, 670, 170, 220, false);
+      }
+
+      roundRect(58, 24, W - 116, 84, 24, true, false, "rgba(18, 46, 72, 0.86)");
+      ctx.fillStyle = "#fff7e8";
+      ctx.font = "bold 20px Trebuchet MS";
+      ctx.textAlign = "left";
+      ctx.font = "16px Trebuchet MS";
+      ctx.fillStyle = "#ffd96c";
+      const playerMoves = player?.moves || [];
+      playerMoves.slice(0, 5).forEach((move, index) => {
+        ctx.fillText(`${index + 1}: ${move.name}`, 610 + (index % 2) * 210, 58 + Math.floor(index / 2) * 24);
+      });
+      ctx.fillText("X: Switch", 90, 58);
+      if (state.encounter?.kind === "wild") {
+        ctx.fillText("C: Catch", 90, 82);
+        ctx.fillText("E: Run", 230, 82);
+        if (state.items.masterBalls > 0) {
+          ctx.fillText(`M: Ball (${state.items.masterBalls})`, 90, 106);
+        }
+      }
+      ctx.fillStyle = "#bfe6ff";
+      if (state.items.potions > 0) {
+        ctx.fillText(`H: Heal (${state.items.potions})`, 230, 58);
+      }
+      if (state.items.megaStones?.length) {
+        ctx.fillText(`G: Mega`, 230, 106);
+      }
+      ctx.fillText("P: Dex", 350, 58);
+
+      if (state.battleEffect?.timer > 0) {
+        drawBattleEffect();
+      }
+    }
+
+    function drawMonCard(mon, x, y, size, flip) {
+      ctx.save();
+      ctx.translate(x, y);
+      const color = mon.data?.color || typeColor(mon.types?.[0]);
+      ctx.fillStyle = "rgba(0,0,0,0.15)";
+      ellipse(size * 0.5, size * 0.43, 62, 16);
+      const sprite = getSpriteImage(mon);
+      if (sprite && sprite.complete) {
+        ctx.save();
+        ctx.translate(size * 0.5, size * 0.26);
+        ctx.scale(flip ? -1 : 1, 1);
+        ctx.drawImage(sprite, -54, -54, 108, 108);
+        ctx.restore();
+      } else {
+        drawMonPortrait(mon, size * 0.5, size * 0.26, flip);
+      }
+      ctx.fillStyle = "#17314b";
+      ctx.font = "bold 22px Trebuchet MS";
+      ctx.textAlign = "left";
+      ctx.fillText(mon.name, 12, size * 0.58);
+      ctx.font = "16px Trebuchet MS";
+      ctx.fillText(`Lv.${mon.level}  ${mon.types.map(prettifyName).join(" / ")}`, 12, size * 0.66);
+      const statusSuffix = mon.status ? `  ${prettifyName(mon.status)}` : "";
+      ctx.fillText(`${mon.rarity}${mon.isMega ? "  Mega" : ""}  HP ${mon.hp}/${mon.maxHp}${statusSuffix}`, 12, size * 0.73);
+      ctx.fillStyle = "rgba(23,49,75,0.15)";
+      roundRect(10, size * 0.77, size - 20, 12, 8, true, false);
+      ctx.fillStyle = "#4ec87a";
+      roundRect(10, size * 0.77, (size - 20) * Math.max(0, mon.hp / mon.maxHp), 12, 8, true, false);
+      ctx.restore();
+    }
+
+    function drawBattleEffect() {
+      const effect = state.battleEffect;
+      const towardEnemy = effect.fromPlayer;
+      const startX = towardEnemy ? 340 : 760;
+      const endX = towardEnemy ? 760 : 340;
+      const y = towardEnemy ? 360 : 300;
+      const progress = 1 - effect.timer / 0.34;
+      const x = startX + (endX - startX) * progress;
+      ctx.save();
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = typeColor(effect.type);
+      if (effect.type === "electric") {
+        ctx.beginPath();
+        ctx.moveTo(x - 24, y - 20);
+        ctx.lineTo(x - 4, y - 10);
+        ctx.lineTo(x - 12, y + 8);
+        ctx.lineTo(x + 18, y - 12);
+        ctx.lineTo(x + 4, y + 18);
+        ctx.lineTo(x + 10, y + 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (effect.type === "fire") {
+        blob(x, y, 18, "#ff8a3d");
+        blob(x + 14, y - 8, 10, "#ffd24e");
+      } else if (effect.type === "water") {
+        ellipse(x, y, 20, 12, "#6fd8ff");
+        ellipse(x + 14, y - 4, 12, 8, "#c7f5ff");
+      } else {
+        ellipse(x, y, 18, 10, typeColor(effect.type));
+      }
+      ctx.restore();
+    }
+
+    function drawMonPortrait(mon, x, y, flip) {
+      const key = mon.key;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(flip ? -1 : 1, 1);
+      if (["pikachu", "raichu"].includes(key)) {
+        drawPikaBody();
+      } else if (["bulbasaur", "ivysaur", "venusaur"].includes(key)) {
+        drawBulbaBody();
+      } else if (["charmander", "charmeleon", "charizard"].includes(key)) {
+        drawCharmBody();
+      } else if (["squirtle", "wartortle", "blastoise"].includes(key)) {
+        drawSquirtBody();
+      } else if (["jigglypuff", "wigglytuff"].includes(key)) {
+        drawJigglyBody();
+      } else if (["chespin", "quilladin", "chesnaught"].includes(key)) {
+        drawChespinBody();
+      } else if (["fennekin", "braixen", "delphox"].includes(key)) {
+        drawFennekinBody();
+      } else if (["froakie", "frogadier", "greninja"].includes(key)) {
+        drawFroakieBody();
+      } else if (["snorlax"].includes(key)) {
+        drawSnorlaxBody();
+      } else {
+        drawGenericMon(mon);
+      }
+      ctx.restore();
+    }
+
+    function drawGenericMon(mon) {
+      const color = mon.data?.color || typeColor(mon.types?.[0]);
+      ellipse(0, 6, 34, 30, color);
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ellipse(-10, -2, 12, 8);
+      ctx.fillStyle = "#172230";
+      ctx.beginPath();
+      ctx.arc(-10, 4, 4, 0, Math.PI * 2);
+      ctx.arc(10, 4, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#172230";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 18, 10, 0.1, Math.PI - 0.1);
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 12px Trebuchet MS";
+      ctx.textAlign = "center";
+      ctx.fillText(mon.types?.[0]?.slice(0, 3).toUpperCase() || "MON", 0, 40);
+    }
+
+    function drawPikaBody() {
+      ellipse(0, 0, 30, 26, "#ffdc4f");
+      ellipse(-16, -28, 8, 24, "#ffdc4f");
+      ellipse(16, -28, 8, 24, "#ffdc4f");
+      ctx.fillStyle = "#2e221e";
+      ctx.fillRect(-20, -42, 8, 12);
+      ctx.fillRect(12, -42, 8, 12);
+      ctx.beginPath();
+      ctx.arc(-10, 0, 3.5, 0, Math.PI * 2);
+      ctx.arc(10, 0, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ff615f";
+      ctx.beginPath();
+      ctx.arc(-20, 10, 5, 0, Math.PI * 2);
+      ctx.arc(20, 10, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#2e221e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 12, 9, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+
+    function drawBulbaBody() {
+      ellipse(0, 10, 34, 24, "#8bcf7d");
+      ctx.fillStyle = "#4aa054";
+      ellipse(0, -10, 18, 14);
+      ctx.fillStyle = "#2f8b49";
+      ctx.beginPath();
+      ctx.arc(-12, 10, 4, 0, Math.PI * 2);
+      ctx.arc(2, 0, 4, 0, Math.PI * 2);
+      ctx.arc(14, 12, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#172230";
+      ctx.beginPath();
+      ctx.arc(-8, 4, 3, 0, Math.PI * 2);
+      ctx.arc(8, 4, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#172230";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 16, 8, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+
+    function drawCharmBody() {
+      ellipse(0, 10, 30, 26, "#ff974f");
+      ellipse(0, -22, 18, 18, "#ff974f");
+      ctx.fillStyle = "#fff2d4";
+      ellipse(0, 16, 14, 12);
+      ctx.fillStyle = "#172230";
+      ctx.beginPath();
+      ctx.arc(-6, -24, 3, 0, Math.PI * 2);
+      ctx.arc(6, -24, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#172230";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -14, 7, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(36, 26, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffd452";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(40, 26, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#ff6b2d";
+      ctx.fill();
+    }
+
+    function drawSquirtBody() {
+      ellipse(0, 10, 30, 26, "#7cd1f9");
+      ctx.fillStyle = "#7d5d41";
+      ellipse(0, 12, 20, 15);
+      ctx.fillStyle = "#f6e7c8";
+      ellipse(0, 12, 14, 10);
+      ctx.fillStyle = "#172230";
+      ctx.beginPath();
+      ctx.arc(-7, 2, 3, 0, Math.PI * 2);
+      ctx.arc(7, 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#172230";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 14, 6, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+
+    function drawJigglyBody() {
+      ellipse(0, 6, 30, 28, "#ffb1d0");
+      ctx.fillStyle = "#ff92bd";
+      ctx.beginPath();
+      ctx.moveTo(-16, -10);
+      ctx.lineTo(-8, -32);
+      ctx.lineTo(0, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(16, -10);
+      ctx.lineTo(8, -32);
+      ctx.lineTo(0, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#172230";
+      ctx.beginPath();
+      ctx.arc(-8, 6, 3, 0, Math.PI * 2);
+      ctx.arc(8, 6, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawChespinBody() {
+      ellipse(0, 10, 31, 24, "#8fd05a");
+      ctx.fillStyle = "#5ea744";
+      ctx.beginPath();
+      ctx.moveTo(-24, -6);
+      ctx.lineTo(0, -34);
+      ctx.lineTo(24, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#f7ebc9";
+      ellipse(0, 14, 16, 12);
+      ctx.fillStyle = "#172230";
+      ctx.beginPath();
+      ctx.arc(-8, 8, 3, 0, Math.PI * 2);
+      ctx.arc(8, 8, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawFennekinBody() {
+      ellipse(0, 12, 28, 23, "#ffb061");
+      ctx.fillStyle = "#ffe2b2";
+      ellipse(0, 16, 14, 10);
+      ctx.fillStyle = "#f48b45";
+      ctx.beginPath();
+      ctx.moveTo(-20, -6);
+      ctx.lineTo(-8, -34);
+      ctx.lineTo(0, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(20, -6);
+      ctx.lineTo(8, -34);
+      ctx.lineTo(0, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#172230";
+      ctx.beginPath();
+      ctx.arc(-7, 8, 3, 0, Math.PI * 2);
+      ctx.arc(7, 8, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawFroakieBody() {
+      ellipse(0, 12, 28, 22, "#7fd5ff");
+      ctx.fillStyle = "#ffffff";
+      ellipse(0, 0, 22, 10);
+      ctx.fillStyle = "#172230";
+      ctx.beginPath();
+      ctx.arc(-8, 6, 3, 0, Math.PI * 2);
+      ctx.arc(8, 6, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#172230";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 18, 8, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+
+    function drawSnorlaxBody() {
+      ellipse(0, 12, 34, 28, "#2d6b8f");
+      ctx.fillStyle = "#f7e9cf";
+      ellipse(0, 14, 22, 16);
+      ctx.fillStyle = "#172230";
+      ctx.beginPath();
+      ctx.arc(-8, 4, 2.5, 0, Math.PI * 2);
+      ctx.arc(8, 4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawPartyStrip() {
+      roundRect(22, H - 138, 420, 112, 24, true, false, "rgba(18, 46, 72, 0.84)");
+      ctx.fillStyle = "#fff8e9";
+      ctx.font = "bold 18px Trebuchet MS";
+      ctx.textAlign = "left";
+      const team = activeParty();
+      ctx.fillText(`Active Team ${team.length}/${PARTY_LIMIT}`, 42, H - 100);
+      team.forEach((mon, index) => {
+        const cardX = 44 + index * 64;
+        const sprite = getSpriteImage(mon);
+        if (sprite && sprite.complete) {
+          ctx.drawImage(sprite, cardX - 22, H - 104, 52, 52);
+        } else {
+          ctx.save();
+          ctx.translate(cardX, H - 82);
+          ctx.scale(0.6, 0.6);
+          drawMonPortrait(mon, 0, 0, false);
+          ctx.restore();
+        }
+        ctx.fillStyle = "#fff8e9";
+        ctx.font = "12px Trebuchet MS";
+        ctx.fillText(`${mon.level}`, cardX - 4, H - 34);
+      });
+      ctx.fillText(`Reserve ${Math.max(0, state.party.length - team.length)}`, 318, H - 34);
+    }
+
+    function drawDexOverlay() {
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 22, 37, 0.66)";
+      ctx.fillRect(0, 0, W, H);
+      roundRect(70, 52, W - 140, H - 104, 28, true, false, "rgba(255,249,238,0.96)");
+      ctx.fillStyle = "#14314d";
+      ctx.font = "bold 38px Trebuchet MS";
+      ctx.textAlign = "left";
+      ctx.fillText("Pokedex", 106, 104);
+      ctx.font = "17px Trebuchet MS";
+      ctx.fillText(`National Dex online: about ${state.nationalDexCount} species`, 106, 132);
+      ctx.fillText("P close  |  [ previous  |  ] next", W - 360, 104);
+
+      const entries = Array.from(state.dexEntries.values())
+        .filter((entry) => state.seen.has(entry.key) || state.caught.has(entry.key))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const start = state.dexPage * 8;
+      const pageEntries = entries.slice(start, start + 8);
+
+      pageEntries.forEach((entry, index) => {
+        const col = index % 2;
+        const row = Math.floor(index / 2);
+        const x = 104 + col * 430;
+        const y = 170 + row * 120;
+        const caught = state.caught.has(entry.key);
+        roundRect(x, y, 380, 94, 18, true, false, caught ? "#ebfff1" : "#f2efe9");
+        const dexMon = { key: entry.key, types: entry.types, data: entry, name: entry.name };
+        const sprite = getSpriteImage(dexMon);
+        if (sprite && sprite.complete) {
+          ctx.drawImage(sprite, x + 10, y + 6, 88, 88);
+        } else {
+          ctx.save();
+          ctx.translate(x + 54, y + 48);
+          ctx.scale(0.85, 0.85);
+          drawMonPortrait(dexMon, 0, 0, false);
+          ctx.restore();
+        }
+        ctx.fillStyle = "#14314d";
+        ctx.font = "bold 20px Trebuchet MS";
+        ctx.fillText(entry.name, x + 100, y + 28);
+        ctx.font = "15px Trebuchet MS";
+        ctx.fillText(`Type: ${entry.types.map(prettifyName).join(" / ")}`, x + 100, y + 52);
+        ctx.fillText(`Rarity: ${entry.rarity}`, x + 100, y + 74);
+        ctx.fillText(caught ? "Status: On file and owned" : "Status: Seen", x + 100, y + 92);
+      });
+
+      if (!pageEntries.length) {
+        ctx.font = "bold 28px Trebuchet MS";
+        ctx.fillText("Go meet some Pokemon first.", 106, 220);
+      }
+
+      ctx.restore();
+    }
+
+    function drawLeaveMenuOverlay() {
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 22, 37, 0.66)";
+      ctx.fillRect(0, 0, W, H);
+      roundRect(140, 92, W - 280, H - 184, 28, true, false, "rgba(255,249,238,0.97)");
+      ctx.fillStyle = "#14314d";
+      ctx.font = "bold 36px Trebuchet MS";
+      ctx.textAlign = "left";
+      ctx.fillText("Leave A Pokemon Behind", 180, 150);
+      ctx.font = "17px Trebuchet MS";
+      ctx.fillText("Press 1-6 to choose. Press L to cancel.", 180, 182);
+
+      activeParty().forEach((mon, index) => {
+        const x = 180;
+        const y = 220 + index * 74;
+        roundRect(x, y, W - 360, 58, 16, true, false, index === 0 ? "#eef8ff" : "#f3f0ea");
+        ctx.fillStyle = "#14314d";
+        ctx.font = "bold 20px Trebuchet MS";
+        ctx.fillText(`${index + 1}. ${mon.name}`, x + 18, y + 24);
+        ctx.font = "15px Trebuchet MS";
+        ctx.fillText(`Lv.${mon.level}  ${mon.types.map(prettifyName).join(" / ")}  HP ${mon.hp}/${mon.maxHp}`, x + 18, y + 46);
+      });
+
+      ctx.restore();
+    }
+
+    function drawSwitchMenuOverlay() {
+      const team = activeParty();
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 22, 37, 0.66)";
+      ctx.fillRect(0, 0, W, H);
+      roundRect(150, 102, W - 300, H - 204, 28, true, false, "rgba(255,249,238,0.97)");
+      ctx.fillStyle = "#14314d";
+      ctx.font = "bold 34px Trebuchet MS";
+      ctx.textAlign = "left";
+      ctx.fillText("Choose A Battling Pokemon", 188, 156);
+      ctx.font = "17px Trebuchet MS";
+      ctx.fillText("Press 1-6 to send one out. Press X to cancel.", 188, 186);
+      team.forEach((mon, index) => {
+        const x = 188;
+        const y = 226 + index * 74;
+        roundRect(x, y, W - 376, 58, 16, true, false, index === state.activeBattleMonIndex ? "#eef8ff" : "#f3f0ea");
+        ctx.fillStyle = "#14314d";
+        ctx.font = "bold 20px Trebuchet MS";
+        ctx.fillText(`${index + 1}. ${mon.name}`, x + 18, y + 24);
+        ctx.font = "15px Trebuchet MS";
+        ctx.fillText(`Lv.${mon.level}  ${mon.types.map(prettifyName).join(" / ")}  HP ${mon.hp}/${mon.maxHp}${mon.hp <= 0 ? "  fainted" : ""}`, x + 18, y + 46);
+      });
+      ctx.restore();
+    }
+
+    function drawNotification() {
+      if (!state.notification) return;
+      const colors = {
+        catch: ["#3aa96b", "#dffff0"],
+        won: ["#3f7bd8", "#edf4ff"],
+        lost: ["#d64c4c", "#fff0f0"],
+        info: ["#49566a", "#f3f6fa"]
+      };
+      const [accent, bg] = colors[state.notification.kind] || colors.info;
+      ctx.save();
+      roundRect(W * 0.5 - 180, 126, 360, 62, 20, true, false, bg);
+      ctx.fillStyle = accent;
+      ctx.fillRect(W * 0.5 - 180, 126, 12, 62);
+      ctx.fillStyle = "#17314b";
+      ctx.font = "bold 28px Trebuchet MS";
+      ctx.textAlign = "center";
+      ctx.fillText(state.notification.text, W * 0.5, 166);
+      ctx.restore();
+    }
+
+    function starterLabSpots() {
+      return currentStarterChoices().map((key, index) => ({
+        key,
+        x: currentStarterChoices().length === 3 ? 330 + index * 220 : 220 + index * 220,
+        y: 360,
+        w: 170,
+        h: 170
+      }));
+    }
+
+    function drawProfessorLabScene() {
+      const region = currentRegionConfig();
+      const wall = ctx.createLinearGradient(0, 0, 0, H);
+      wall.addColorStop(0, "#f7fbff");
+      wall.addColorStop(1, "#d7ebf6");
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "#d7c7aa";
+      ctx.fillRect(0, 470, W, H - 470);
+      ctx.fillStyle = "#c6b08b";
+      for (let i = 0; i < W; i += 90) {
+        ctx.fillRect(i, 470, 6, H - 470);
+      }
+
+      roundRect(130, 110, 840, 110, 26, true, false, "#fefefe");
+      ctx.fillStyle = "#15314d";
+      ctx.font = "bold 38px Trebuchet MS";
+      ctx.textAlign = "center";
+      ctx.fillText(`${region.professor}'s Lab`, W * 0.5, 158);
+      ctx.font = "18px Trebuchet MS";
+      ctx.fillText(`Click the ${region.name} starter you want to begin your new adventure.`, W * 0.5, 194);
+
+      roundRect(170, 290, 760, 90, 28, true, false, "#c89b6d");
+      roundRect(200, 245, 700, 50, 22, true, false, "#ddb78a");
+
+      drawTrainerFigure(980, 388, 1.08, false, true);
+      ctx.fillStyle = "#15314d";
+      ctx.font = "16px Trebuchet MS";
+      ctx.fillText(region.professor, 980, 480);
+
+      starterLabSpots().forEach((spot) => {
+        roundRect(spot.x - 72, spot.y - 24, 144, 126, 24, true, false, "#ffffff");
+        ctx.fillStyle = "rgba(0,0,0,0.12)";
+        ellipse(spot.x, spot.y + 64, 44, 12);
+        ctx.save();
+        ctx.translate(spot.x, spot.y + 24);
+        ctx.scale(1.1, 1.1);
+        drawMonPortrait({ key: spot.key, types: fallbackRoster[spot.key]?.types || ["normal"], data: fallbackRoster[spot.key] || null }, 0, 0, false);
+        ctx.restore();
+        ctx.fillStyle = "#15314d";
+        ctx.font = "bold 18px Trebuchet MS";
+        ctx.fillText(prettifyName(spot.key), spot.x, spot.y + 108);
+      });
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+      if (state.dialogue) {
+        drawHouseInteriorScene();
+      } else if (state.mode === "start" && state.openingScene === "lab") {
+        drawProfessorLabScene();
+      } else {
+        drawBackground();
+      }
+      if (state.view === "battle") {
+        drawBattleScene();
+      }
+      if (state.mode === "playing" && !state.dialogue) {
+        drawPartyStrip();
+      }
+      if (state.showDex) {
+        drawDexOverlay();
+      }
+      if (state.showLeaveMenu) {
+        drawLeaveMenuOverlay();
+      }
+      if (state.showSwitchMenu) {
+        drawSwitchMenuOverlay();
+      }
+      drawNotification();
+      if (state.mode !== "playing" && state.openingScene !== "lab") {
+        ctx.fillStyle = "rgba(255,255,255,0.08)";
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function blob(x, y, size, color) {
+      ctx.fillStyle = color;
+      ellipse(x, y, size, size * 0.7);
+      ellipse(x - size * 0.6, y + 3, size * 0.72, size * 0.5);
+      ellipse(x + size * 0.56, y + 4, size * 0.62, size * 0.44);
+    }
+
+    function drawGrassPatch(x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      for (let i = 0; i < 7; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 8, 18);
+        ctx.lineTo(i * 8 + 5, -6 - (i % 3) * 6);
+        ctx.lineTo(i * 8 + 10, 18);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 ? "#3f9d37" : "#56b544";
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function wrapText(text, x, y, maxWidth, lineHeight) {
+      const words = text.split(" ");
+      let line = "";
+      let lineY = y;
+      for (let i = 0; i < words.length; i++) {
+        const test = `${line}${words[i]} `;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          ctx.fillText(line, x, lineY);
+          line = `${words[i]} `;
+          lineY += lineHeight;
+        } else {
+          line = test;
+        }
+      }
+      if (line) ctx.fillText(line, x, lineY);
+    }
+
+    function ellipse(x, y, rx, ry, color) {
+      if (color) ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function roundRect(x, y, w, h, r, fill, stroke, fillStyle) {
+      if (fillStyle) ctx.fillStyle = fillStyle;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    function tick(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.033, (ts - lastTime) / 1000);
+      lastTime = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(tick);
+    }
+
+    document.addEventListener("keydown", async (event) => {
+      keys.add(event.key);
+
+      if (state.mode === "playing") {
+        if (state.dialogue && event.key === "Enter") {
+          closeDialogue();
+          return;
+        }
+        if (state.dialogue && (event.key === "b" || event.key === "B") && state.dialogue.action?.kind === "houseBattle") {
+          const house = state.houses.find((item) => item.id === state.dialogue.action.houseId);
+          closeDialogue();
+          if (house) {
+            await startHouseBattle(house);
+          }
+          return;
+        }
+        if (event.key === "p" || event.key === "P") {
+          toggleDex();
+        } else if ((event.key === "t" || event.key === "T") && state.view !== "battle") {
+          openTeamSelectPanel({ kind: "manual" });
+        } else if (event.key === "l" || event.key === "L") {
+          toggleLeaveMenu();
+        } else if (event.key === "x" || event.key === "X") {
+          toggleSwitchMenu();
+        } else if (state.showDex && event.key === "[") {
+          changeDexPage(-1);
+        } else if (state.showDex && event.key === "]") {
+          changeDexPage(1);
+        } else if (state.showSwitchMenu && /^[1-6]$/.test(event.key)) {
+          switchBattleMon(Number(event.key) - 1);
+        } else if (state.showLeaveMenu && /^[1-6]$/.test(event.key)) {
+          leaveBehindPokemon(Number(event.key) - 1);
+        } else if (state.view === "battle" && (event.key === "h" || event.key === "H")) {
+          usePotion();
+        } else if (state.view === "battle" && (event.key === "g" || event.key === "G")) {
+          await useMegaEvolution();
+        } else if (state.view === "battle" && (event.key === "m" || event.key === "M")) {
+          useMasterBall();
+        } else if (!state.showDex && !state.showLeaveMenu && (event.key === "e" || event.key === "E")) {
+          await interact();
+        } else if (!state.showDex && !state.showLeaveMenu && state.view === "battle" && (event.key === "b" || event.key === "B")) {
+          await battleTurn(0);
+        } else if (!state.showDex && !state.showLeaveMenu && state.view === "battle" && event.key === "1") {
+          await battleTurn(0);
+        } else if (!state.showDex && !state.showLeaveMenu && state.view === "battle" && event.key === "2") {
+          await battleTurn(1);
+        } else if (!state.showDex && !state.showLeaveMenu && state.view === "battle" && event.key === "3") {
+          await battleTurn(2);
+        } else if (!state.showDex && !state.showLeaveMenu && state.view === "battle" && event.key === "4") {
+          await battleTurn(3);
+        } else if (!state.showDex && !state.showLeaveMenu && state.view === "battle" && event.key === "5") {
+          await battleTurn(4);
+        } else if (!state.showDex && !state.showLeaveMenu && state.view === "battle" && (event.key === "c" || event.key === "C")) {
+          tryCatch();
+        }
+      }
+
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key)) {
+        event.preventDefault();
+      }
+    });
+
+    document.addEventListener("keyup", (event) => {
+      keys.delete(event.key);
+    });
+
+    panel.addEventListener("click", async (event) => {
+      const target = event.target.closest("button");
+      if (!target) return;
+
+      const emailInput = panel.querySelector("#account-email");
+      const passwordInput = panel.querySelector("#account-password");
+      if (emailInput) state.authEmailDraft = emailInput.value;
+      if (passwordInput) state.authPasswordDraft = passwordInput.value;
+
+      if (target.dataset.action === "account-signin") {
+        await signInWithAccount(state.authEmailDraft, state.authPasswordDraft);
+        return;
+      }
+
+      if (target.dataset.action === "account-load") {
+        await loadAccountProgress();
+        return;
+      }
+
+      if (target.dataset.gender) {
+        state.gender = target.dataset.gender;
+        refreshStarterPanel();
+        updateHud();
+        return;
+      }
+
+      if (target.dataset.starter) {
+        state.starterChoice = target.dataset.starter;
+        refreshStarterPanel();
+        updateHud();
+        return;
+      }
+
+      if (target.dataset.teamMon) {
+        toggleTeamSelection(target.dataset.teamMon);
+        return;
+      }
+
+      if (target.dataset.action === "mobile-continue") {
+        state.mobileIntroSeen = true;
+        openStartPanel();
+        return;
+      }
+
+      if (target.dataset.action === "continue-to-lab") {
+        if (!state.gender) {
+          state.message = "Choose a gender first.";
+          updateHud();
+          return;
+        }
+        state.openingScene = "lab";
+        hideOverlay();
+        state.message = "Professor Vibes gestures at the table. Click the Pokemon you want.";
+        updateHud();
+        return;
+      }
+
+      if (target.dataset.action === "travel-region") {
+        beginRegionJourney(target.dataset.region);
+        return;
+      }
+
+      if (target.dataset.action === "confirm-team-select") {
+        await confirmTeamSelection();
+        return;
+      }
+
+      if (target.dataset.action === "cancel-team-select") {
+        state.teamSelectContext = null;
+        state.selectedTeamIds = [];
+        hideOverlay();
+        updateHud();
+        return;
+      }
+
+      if (target.dataset.action === "restart-run") {
+        await resetGame();
+      }
+    });
+
+    canvas.addEventListener("click", async (event) => {
+      if (state.mode !== "start" || state.openingScene !== "lab") return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (event.clientX - rect.left) * scaleX;
+      const y = (event.clientY - rect.top) * scaleY;
+      const clicked = starterLabSpots().find((spot) => x >= spot.x - spot.w * 0.5 && x <= spot.x + spot.w * 0.5 && y >= spot.y - spot.h * 0.5 && y <= spot.y + spot.h * 0.5);
+      if (!clicked) return;
+      state.starterChoice = clicked.key;
+      state.message = `${prettifyName(clicked.key)} leans toward you. Professor Vibes approves the choice.`;
+      updateHud();
+      await resetGame();
+    });
+
+    if (state.isMobile) {
+      touchControls.classList.add("mobile-visible");
+    }
+
+    function releaseHoldKey(event) {
+      const btn = event.target.closest("[data-hold]");
+      if (!btn) return;
+      keys.delete(btn.dataset.hold);
+    }
+
+    touchControls.addEventListener("pointerdown", async (event) => {
+      const hold = event.target.closest("[data-hold]");
+      if (hold) {
+        keys.add(hold.dataset.hold);
+        event.preventDefault();
+        return;
+      }
+      const action = event.target.closest("[data-action]");
+      if (!action) return;
+      event.preventDefault();
+      switch (action.dataset.action) {
+        case "interact":
+          await interact();
+          break;
+        case "move1":
+          await battleTurn(0);
+          break;
+        case "move2":
+          await battleTurn(1);
+          break;
+        case "catch":
+          tryCatch();
+          break;
+        case "switch-menu":
+          toggleSwitchMenu();
+          break;
+        case "dex":
+          toggleDex();
+          break;
+        case "leave-menu":
+          toggleLeaveMenu();
+          break;
+        default:
+          break;
+      }
+    });
+
+    touchControls.addEventListener("pointerup", releaseHoldKey);
+    touchControls.addEventListener("pointercancel", releaseHoldKey);
+    touchControls.addEventListener("pointerleave", releaseHoldKey);
+
+    openStartPanel();
+    updateHud();
+    primeNationalDex();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

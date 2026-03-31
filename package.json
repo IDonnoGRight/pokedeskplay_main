@@ -1,0 +1,9 @@
+{
+  "name": "pokedeskplay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tiny server for PokeDeskPlay.com accounts and saves",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
