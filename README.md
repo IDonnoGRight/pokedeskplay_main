@@ -8,4 +8,5 @@ Visit pokedeskplay.onrender.com to play
 # 💣 Bomb
     Email rarhiakshaj@outlook.com (We do not tolerate any kind of abuse or harassment.)
 
-
+# Games
+  New games coming up soon. This is the first one. (2nd April, 2026)
